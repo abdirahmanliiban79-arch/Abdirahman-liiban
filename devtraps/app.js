@@ -1,17 +1,17 @@
 (function(){
-  var A = window.ARTICLES, TAGS = ["Security & pitfalls","AI & tools","Backend & databases"];
+  var A = window.ARTICLES, TAGS = ["Tech news","Security & pitfalls","AI & tools","Backend & databases"];
   var EMAIL = "abdirahmanl368@gmail.com";
   var app = document.getElementById("app");
   var state = {q:"", tag:""};
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
   function fmt(d){return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
-  var CLS={"Security & pitfalls":"c-sec","AI & tools":"c-ai","Backend & databases":"c-be"};
+  var CLS={"Tech news":"c-news","Security & pitfalls":"c-sec","AI & tools":"c-ai","Backend & databases":"c-be"};
   function tagsHtml(t){return '<div class="tags">'+t.map(function(x){return '<span class="tag '+(CLS[x]||"")+'">'+esc(x)+'</span>'}).join("")+'</div>'}
   function item(a){return '<a class="card '+(CLS[a.tags[0]]||"")+'" href="#article-'+a.slug+'">'+tagsHtml(a.tags)+'<h3>'+esc(a.title)+'</h3><p>'+esc(a.summary)+'</p><div class="foot"><time datetime="'+a.date+'">'+fmt(a.date)+'</time><span>'+a.read+' min read</span></div></a>'}
   function count(t){return A.filter(function(a){return a.tags.indexOf(t)>-1}).length}
   function home(){
     var tiles=TAGS.map(function(t){return '<button type="button" class="topic '+CLS[t]+'" data-go="'+esc(t)+'"><strong>'+esc(t)+'</strong><span>'+count(t)+' articles</span></button>'}).join("");
-    return '<section class="term"><div class="term-bar"><span></span><span></span><span></span><em>devtraps ~ zsh</em></div><div class="term-body"><p class="cmd">devtraps --explain "common developer mistakes"</p><h1>Learn the traps <span class="hl">before</span> they ship.</h1><p class="lead">Short, practical articles on application security, AI-assisted coding and backend pitfalls.</p><a class="cta" href="#articles">$ read --all</a><div class="stats"><span><b>'+A.length+'</b> articles</span><span><b>3</b> topics</span><span><b>0</b> fluff</span></div></div></section>'+
+    return '<section class="term"><div class="term-bar"><span></span><span></span><span></span><em>devtraps ~ zsh</em></div><div class="term-body"><p class="cmd">devtraps --explain "common developer mistakes"</p><h1>Learn the traps <span class="hl">before</span> they ship.</h1><p class="lead">Short, practical articles on application security, AI-assisted coding and backend pitfalls.</p><a class="cta" href="#articles">$ read --all</a><div class="stats"><span><b>'+A.length+'</b> articles</span><span><b>4</b> topics</span><span><b>0</b> fluff</span></div></div></section>'+
       '<div class="topics">'+tiles+'</div>'+
       '<div class="section-head"><h2>Latest articles</h2><a href="#articles">view all &rarr;</a></div><div class="grid">'+A.slice(0,6).map(item).join("")+'</div>';
   }

@@ -1,6 +1,6 @@
 (function(){
   var A = window.ARTICLES, TAGS = ["Security & pitfalls","AI & tools","Backend & databases"];
-  var EMAIL = "hello@devtraps.example"; // replace with your real address
+  var EMAIL = "abdirahmanl368@gmail.com";
   var app = document.getElementById("app");
   var state = {q:"", tag:""};
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}

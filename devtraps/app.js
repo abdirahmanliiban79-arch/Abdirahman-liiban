@@ -59,7 +59,7 @@
   var root=document.documentElement, tb=document.getElementById("theme");
   try{var t=localStorage.getItem("dt-theme");if(t)root.setAttribute("data-theme",t)}catch(e){}
   tb.addEventListener("click",function(){
-    var dark=root.getAttribute("data-theme")?root.getAttribute("data-theme")==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+    var dark=root.getAttribute("data-theme")!=="light";
     var n=dark?"light":"dark";root.setAttribute("data-theme",n);try{localStorage.setItem("dt-theme",n)}catch(e){}
   });
   window.addEventListener("hashchange",route);route();

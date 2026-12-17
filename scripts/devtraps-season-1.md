@@ -1,137 +1,200 @@
-# @im.devtraps: Season 1 scripts
+# @im.devtraps: Season 1 scripts (v2)
 
-Six explainers in the same format as the reference (saved in Mysocial as idea 3081, format only):
-a big question as the hook, one person (Amina) carries the story, then "it works… but what if…" until the real answer, and a clear verdict at the end.
+Format reference: KodeKloud's system design explainer (saved in Mysocial as idea 3081, format only, never the topic).
 
-Each video runs about 60 to 80 seconds (around 170 to 210 spoken words).
-Every scene has the **VO** (what is said) and the **SCREEN** (what the diagram shows). The SCREEN lines are the frames the video build follows: dark background, neon outlined boxes, a stick figure, numbered color-coded steps that light up one by one.
+**Two audiences, two layers, one video.**
+- **The story layer (VO):** Amina, everyday comparisons, short spoken sentences. A non-developer follows about 70% of the video from the voice alone.
+- **The developer layer:** the real names, formats and numbers. It shows up in two places:
+  1. **In the VO,** named once and explained in the same breath ("a hash, a one-way blender").
+  2. **On screen as `DEV TAG` chips:** small monospace labels on the diagram (`ISO 8583 · MTI 0100`, `Argon2id`, `Idempotency-Key: 8f3a…`). Developers pause to read them; everyone else ignores them. This is what makes devs save and share.
+- **The pinned comment** carries the deep detail that didn't fit, so the comments become the "senior engineer" section.
 
-Language level: someone who never coded follows the story; a developer hears the real terms (hash, token, idempotency key) named once and explained in plain words.
+Length: 85 to 110 seconds (about 230 to 280 spoken words). The reference ran 178 s and beat its creator's usual views 2×, so depth isn't a problem when every line opens the next question.
+
+---
+
+## Production rules (apply to every episode)
+
+**Hook (0 to 2 s)**
+- The first frame is already the question in big text. No logo, no "hey guys", no intro.
+- The VO's first sentence is the question, and it must be something the viewer has *personally* seen (blue ticks, a spinner, "pending").
+- Big on-screen text matches the spoken hook word for word, because many people start with the sound off.
+
+**Retention**
+- Something on screen changes every 2 to 4 seconds: a box lights up, an arrow moves, a number counts. A still frame longer than 4 s loses people.
+- **Open loop:** every "but what if…" is shown as a red `?` on screen and only resolved in the next beat.
+- **Mid-video re-hook** around 40 to 50% in ("And here's the part most people miss…" / "But here's the trap."). That's where viewers usually drop.
+- The steps panel (1 to 4) stays visible so people see how far along they are and that there's a payoff coming.
+- Burned-in captions, 2 to 4 words at a time, with the key word highlighted in yellow.
+
+**Ending**
+- The verdict comes in the last 8 to 10 seconds, and it's a *usable* takeaway (what to check, what to do), not a summary.
+- End with a specific comment question that's easy to answer in one word, not "thoughts?".
+- No "like and subscribe". A series tag on screen instead: `DEVTRAPS #1`. Series make people visit the profile.
+- Last frame visually matches the first frame (same title card), so the loop feels seamless when TikTok replays it.
+
+**Trust**
+- Every number in the VO must be one the company itself published or a standard defines. Sources go in the pinned comment.
+- Say "for example" or "often" where it really varies between apps. Devs will call out anything stated as universal that isn't.
+
+**Posting kit per episode:** cover text, TikTok caption, hashtags, pinned comment. Included under every script.
 
 ---
 
 ## EP 1: The second blue tick
 
-**Title card:** HOW DOES WHATSAPP KNOW YOU READ IT?
-**Steps panel:** 1 SENT · 2 DELIVERED · 3 READ · 4 OFFLINE
+**Cover:** HOW DOES WHATSAPP KNOW YOU READ IT?
+**Steps panel:** 1 SENT · 2 DELIVERED · 3 READ · 4 WHAT THE SERVER SEES
 
 | # | VO | SCREEN |
 |---|----|--------|
-| 1 | Your friend's phone was off all night. So how did WhatsApp know the exact moment they read your message? | Title card. Two phones, one dark. |
-| 2 | Let's follow Amina. She sends "you up?" to Yusuf. | Stick figure Amina, phone, message bubble. |
-| 3 | First, the message goes to WhatsApp's server. When the server has it, Amina gets one grey tick. That just means: we got it. | Bubble flies to SERVER box. Step 1 lights up. One grey tick. |
-| 4 | But Yusuf's phone is off. So the server holds the message, like a post office holding a parcel. | Message sits in a queue inside the server. Yusuf's phone dark. |
-| 5 | In the morning Yusuf turns his phone on. It checks in, picks up the message, and sends a tiny reply back: "I have it." That reply becomes the second grey tick. | Yusuf's phone lights up. Message moves to it. Small "ACK" arrow back to server, then to Amina. Step 2. Two grey ticks. |
-| 6 | Then he opens the chat. His app sends one more tiny message: "seen." That's the blue. | "READ" arrow travels back. Step 3. Ticks turn blue. |
-| 7 | So the ticks aren't magic. They're little receipts, sent by the other person's phone. | Three receipt icons stacked. |
-| 8 | And here's the part most people miss. The messages are end-to-end encrypted, so the server can't read what you wrote. But it still passes those receipts along. It knows when, not what. | Lock icon on the bubble. Server sees an envelope with a padlock and a clock icon next to it. Step 4. |
-| 9 | That's also why turning off read receipts works both ways. Your phone stops sending "seen"… and you stop seeing theirs. | Toggle switch flips. Blue ticks fade on both sides. |
-| 10 | **Verdict:** one tick, the server has it. Two, their phone has it. Blue, they opened it. Did you know your phone was snitching on you? | Summary panel with all three. |
+| 1 | Your friend's phone was off all night. So how did WhatsApp know the exact second they read your message? | Cover title. Two phones, one dark. Red `?`. |
+| 2 | Amina sends Yusuf "you up?". Before it leaves her phone, it's locked with end-to-end encryption, so only Yusuf's phone has the key to open it. | Amina, bubble gets a padlock. `DEV TAG: Signal Protocol` |
+| 3 | Her phone keeps one connection open to WhatsApp's servers all the time. The message goes up that pipe, and every message carries a unique ID, like a tracking number. | One glowing pipe phone→SERVER. Bubble labelled `id: 3EB0C4…`. `DEV TAG: persistent socket · Noise Protocol` |
+| 4 | When the server has it, Amina sees one grey tick. That only means: the server got it. | Step 1. One grey tick. |
+| 5 | But Yusuf's phone is off. So the server keeps the locked message in a queue, like a post office holding a parcel. WhatsApp says it holds undelivered messages for up to 30 days. | Message sits in OFFLINE QUEUE box. Timer "30 days". Red `?`. |
+| 6 | In the morning Yusuf's phone comes online. Apple or Google's push service gives it a nudge, it reconnects, and pulls the message down. | Small bell from `APNs / FCM` to Yusuf's phone. Message moves down. |
+| 7 | Now his phone sends a tiny message back, pointing to that tracking number: "I have 3EB0C4". That's the second grey tick. | `ACK id: 3EB0C4` arrow back to server, then to Amina. Step 2. Two grey ticks. `DEV TAG: delivery receipt` |
+| 8 | He opens the chat, and his phone sends one more: "read 3EB0C4". Blue. | `READ id: 3EB0C4` arrow. Step 3. Ticks turn blue. |
+| 9 | **And here's the part most people miss.** The server can't read your message. But it carries every receipt. So it knows *when* you read it, and who you talk to, even if it never knows *what* you said. | Server sees locked envelope, but a clock icon and two contact icons glow. Step 4. `DEV TAG: content encrypted · metadata visible` |
+| 10 | Turning off read receipts stops your phone sending "read", and you stop seeing other people's too. But it doesn't apply in group chats, or when you play a voice message. | Toggle flips. Small exceptions list: "groups", "voice notes". |
+| 11 | In a group, the ticks only turn blue when everyone has read it. | Group of 4, ticks go blue only when the 4th reads. |
+| 12 | **Verdict:** grey is the server, two grey is their phone, blue is their eyes. And the receipt comes from *their* phone, not from WhatsApp guessing. Did you know read receipts still work in groups? Yes or no. | Summary panel. `DEVTRAPS #1` |
+
+**Caption:** Your phone is snitching on you 👀 How WhatsApp's ticks actually work, even when the other phone was off all night. #devtraps
+**Hashtags:** #whatsapp #systemdesign #encryption #softwareengineering #techexplained #howitworks #coding #backend
+**Pinned comment:** Dev notes: E2EE uses the Signal Protocol; the client↔server link uses Noise Pipes. Receipts reference the message ID. Offline delivery: server queue + push via APNs/FCM to wake the app. Undelivered messages are deleted after 30 days (WhatsApp FAQ). Read receipts can't be disabled for groups or played voice messages.
 
 ---
 
 ## EP 2: 5 GB, playing in one second
 
-**Title card:** HOW DOES NETFLIX START IN 1 SECOND?
-**Steps panel:** 1 CHUNKS · 2 QUALITY LADDER · 3 BUFFER · 4 NEAR YOU
+**Cover:** HOW DOES NETFLIX START IN 1 SECOND?
+**Steps panel:** 1 CHUNKS · 2 QUALITY LADDER · 3 BUFFER · 4 A BOX NEAR YOU
 
 | # | VO | SCREEN |
 |---|----|--------|
-| 1 | A full movie can be five gigabytes. On slow internet that's half an hour of downloading. So why does it start playing in about one second? | Title card. A big "5 GB" file, a loading bar crawling. |
-| 2 | Amina presses play. What she thinks she's getting is one huge file. | Amina, TV, one giant file block. |
-| 3 | What she actually gets is tiny pieces. Netflix has already cut the movie into chunks a few seconds long. Her app only needs the first few to start. | The giant block shatters into a row of small chunks. Step 1. |
-| 4 | But her internet isn't great tonight. So which chunks does she get? | Wi-Fi icon with one bar. |
-| 5 | Each chunk exists in several qualities, from blurry to 4K. The app starts with a lower quality chunk because it arrives fast, so the movie starts now. | A ladder: 480p, 720p, 1080p, 4K. First chunk picked at 480p. Step 2. |
-| 6 | While she watches, the app keeps downloading the next pieces in the background. If the connection gets better, it quietly climbs to a sharper version. That's why it looks blurry for the first few seconds. | Chunks stack up in a "BUFFER" bar ahead of the playhead. Quality arrow climbs the ladder. Step 3. |
-| 7 | But what if a million people press play on the same new show at the same time? | Crowd of figures, all pointing at one server. |
-| 8 | Netflix doesn't send it from one place far away. It puts copies of popular shows on its own servers inside internet providers, close to where people live. Amina's movie might travel a few kilometres instead of across an ocean. | Map: far "NETFLIX" server greyed out, a near "BOX AT YOUR ISP" lights up. Step 4. |
-| 9 | Developers call this adaptive streaming plus a CDN. Everyone else calls it: it just works. | Labels appear: "ADAPTIVE BITRATE" and "CDN". |
-| 10 | **Verdict:** you never download the movie. You download the next ten seconds, from somewhere close, over and over. Next time it's blurry at the start, you'll know why. | Summary panel. |
+| 1 | A movie in high quality can be several gigabytes. So why does it start playing about a second after you press play? | Cover. A huge "5 GB" block, a slow loading bar. Red `?`. |
+| 2 | Amina presses play. She thinks she's downloading one big file. She isn't. | Amina, TV, giant block. |
+| 3 | Long before she pressed play, Netflix cut the movie into small pieces, each only a few seconds long. Her player starts as soon as the first few arrive. | Block shatters into a row of chunks `seg_0001.mp4 …`. Step 1. `DEV TAG: segmented streaming · DASH` |
+| 4 | And each piece exists in many versions. Blurry, HD, 4K, plus different compression formats for different devices. Netflix even tunes the compression per title, because a cartoon needs fewer bits than an action movie. | Ladder: 480p · 720p · 1080p · 4K. Codec chips. Step 2. `DEV TAG: H.264 · HEVC · VP9 · AV1 · per-title encoding` |
+| 5 | So which version does Amina get? Her player watches two numbers: how fast pieces are downloading, and how many seconds of video it already has saved up. | Two gauges: `throughput 6 Mbps` and `buffer 4s`. Red `?`. |
+| 6 | At the start the buffer is empty, so it plays it safe with a lower quality that arrives fast. As the buffer fills, it climbs to sharper versions. That's why the first few seconds look blurry. | Buffer bar filling. Arrow climbs the ladder. Step 3. `DEV TAG: adaptive bitrate (ABR)` |
+| 7 | **But here's the real problem.** What happens when millions of people press play on the same new show the same night? | Crowd all pointing to one far server. Red `?`. |
+| 8 | Netflix built its own delivery network called Open Connect. It puts Netflix servers inside internet providers, close to where people live, and fills them with the shows people are likely to watch, usually overnight when the network is quiet. | Map. Far server greys out. `OPEN CONNECT BOX @ YOUR ISP` lights up. Moon icon: "filled overnight". Step 4. `DEV TAG: OCA · proactive caching` |
+| 9 | The app, the browsing, the recommendations run in the cloud. But the video itself mostly comes from that box nearby. | Split: `control plane: AWS` / `data plane: Open Connect`. |
+| 10 | **Verdict:** you never download the movie. You download the next few seconds, from a box nearby, again and again. If it's blurry at the start, that's not your internet failing. It's the player being careful. Did you know that? Yes or no. | Summary panel. `DEVTRAPS #2` |
+
+**Caption:** You've never actually downloaded a Netflix movie 🍿 Here's what happens in the 1 second after you press play. #devtraps
+**Hashtags:** #netflix #systemdesign #streaming #cdn #softwareengineering #techexplained #howitworks #backend
+**Pinned comment:** Dev notes: Netflix uses segmented adaptive streaming (DASH-style), per-title/per-shot encoding, codecs including H.264, HEVC, VP9 and AV1. The ABR algorithm weighs throughput and buffer level. Video is served from Open Connect Appliances embedded in ISPs and filled during off-peak hours; the control plane runs on AWS.
 
 ---
 
 ## EP 3: Why "Forgot password" never tells you your password
 
-**Title card:** WHY CAN'T THEY JUST EMAIL MY PASSWORD?
-**Steps panel:** 1 HASH · 2 SALT · 3 RESET LINK · 4 RED FLAG
+**Cover:** WHY CAN'T THEY JUST EMAIL MY PASSWORD?
+**Steps panel:** 1 HASH · 2 SALT · 3 SLOW ON PURPOSE · 4 THE RESET LINK
 
 | # | VO | SCREEN |
 |---|----|--------|
-| 1 | You forgot your password. The app clearly knows who you are. So why won't it just tell you what it was? | Title card. Email inbox with "Reset your password". |
-| 2 | Because a good app doesn't know your password either. | Amina at a login screen. Big question mark over the server. |
-| 3 | When Amina signs up with "sunflower22", the app doesn't save it. It runs it through a one-way math blender called a hash and saves only the result. A long scramble of letters. | "sunflower22" goes into a BLENDER box, out comes "$2b$12$Xk9…". Step 1. |
-| 4 | One way means you can turn a password into the scramble, but you can't turn the scramble back into the password. | Arrow forward works. Arrow backward has a red X. |
-| 5 | When she logs in, the app blends what she typed and checks if the two scrambles match. It never needs the real password. | Two scrambles side by side, a green check. |
-| 6 | But what if a million people use "123456"? Their scrambles would all look the same. One cracked, all cracked. | Many users, identical scrambles, one turns red and they all turn red. |
-| 7 | So the app adds a random extra bit to each password first, called a salt. Same password, totally different scramble for every person. | Salt shaker adds a random tag. Identical passwords now give different scrambles. Step 2. |
-| 8 | So when you forget it, there's nothing to send. Instead the app makes a random one-time link, good for a few minutes, used once. You prove it's you by owning the email, and you pick a new password. | Email with a link, a timer "15 min", a "1×" badge. Step 3. |
-| 9 | **Verdict:** if a site ever emails you your actual password, that's a red flag. It means they stored it in a way that can be read. If they get hacked, so do you. Change it, and don't reuse it anywhere. | Email showing "Your password is: sunflower22" with a flashing red warning. Step 4. |
+| 1 | You forgot your password. The app clearly knows who you are. So why won't it just tell you what it was? | Cover. Inbox: "Reset your password". Red `?`. |
+| 2 | Because a well-built app doesn't know your password either. | Server with a question mark. |
+| 3 | When Amina signs up with "sunflower22", the app runs it through a hash. Think of a one-way blender. Password in, scramble out. You can't un-blend it. Only the scramble is saved. | "sunflower22" → BLENDER → scramble. Backward arrow with red X. Step 1. `DEV TAG: one-way hash` |
+| 4 | When she logs in, the app blends what she typed and compares the two scrambles. Match, she's in. It never needed the real password. | Two scrambles, green check. |
+| 5 | But what if a million people use "123456"? Their scrambles would all be identical. Crack one, crack them all. | Identical scrambles, one goes red, all go red. Red `?`. |
+| 6 | So before blending, the app adds a random value, different for every user, called a salt. Same password, totally different scramble. The salt isn't secret, it's stored right next to the scramble. | Salt shaker. Same password → different scrambles. Step 2. `DEV TAG: per-user salt · defeats rainbow tables` |
+| 7 | **And here's what most developers get wrong.** Normal hashes like SHA-256 are built to be fast. A gaming graphics card can try billions of guesses a second against them. | GPU icon spinning, counter "1,000,000,000+/s". Red warning: `SHA-256 ✗ for passwords` |
+| 8 | Password hashes are slow on purpose: bcrypt, scrypt, or the current favourite, Argon2. One login takes a fraction of a second, which you never notice. But for an attacker trying billions, it turns hours into years. | Counter drops to a crawl. Step 3. `DEV TAG: Argon2id · bcrypt cost=12` with a real format: `$2b$12$` + `salt(22)` + `hash(31)` |
+| 9 | So when you forget it, there's nothing to send. Instead the app creates a long random code, emails it to you as a link, saves only a hash of that code too, and makes it expire in minutes and work exactly once. | Email link, timer "15 min", "1×" badge. Step 4. `DEV TAG: random token ≥128 bits · stored hashed · single use` |
+| 10 | Good apps also say "If that email exists, we've sent a link", even when it doesn't, so nobody can use the form to check who has an account. | Two screens, same message for real and fake email. `DEV TAG: prevents user enumeration` |
+| 11 | **Verdict:** if a site ever emails you your actual password, it stored it in a way that can be read. If they get hacked, so do you. Change it today, and never reuse it. Has a site ever emailed you your password? Yes or no. | Email "Your password is: sunflower22" with flashing red. `DEVTRAPS #3` |
+
+**Caption:** If an app can email you your password, run 🚩 What actually happens when you hit "Forgot password". #devtraps
+**Hashtags:** #cybersecurity #passwords #webdevelopment #softwareengineering #backend #techexplained #infosec #coding
+**Pinned comment:** Dev notes: store passwords with Argon2id (OWASP's first choice), scrypt or bcrypt, never plain SHA-256/MD5. Use a unique salt per user. Reset tokens: CSPRNG, store the hash, short expiry, single use, invalidate sessions after reset, and return the same response whether the account exists or not.
 
 ---
 
 ## EP 4: Approved in 2 seconds, in another country
 
-**Title card:** HOW DOES YOUR CARD GET APPROVED IN 2 SECONDS?
-**Steps panel:** 1 SHOP'S BANK · 2 CARD NETWORK · 3 YOUR BANK · 4 MONEY LATER
+**Cover:** WHO SAYS "APPROVED" WHEN YOU TAP YOUR CARD?
+**Steps panel:** 1 CAFÉ'S BANK · 2 CARD NETWORK · 3 YOUR BANK · 4 MONEY MOVES LATER
 
 | # | VO | SCREEN |
 |---|----|--------|
-| 1 | Amina is on holiday in another country. She taps her card for a coffee, and in two seconds it says approved. Her bank is thousands of kilometres away. Who said yes? | Title card. Amina, card, payment terminal, a distant bank icon. |
-| 2 | Let's slow those two seconds down. | Clock with "2.0s" ticking backwards. |
-| 3 | The terminal sends the payment to the café's bank. | Arrow: TERMINAL → CAFÉ'S BANK. Step 1. |
-| 4 | The café's bank doesn't know Amina. But it can see the logo on her card, Visa or Mastercard, so it passes the request to that card network. | Arrow → CARD NETWORK box. Step 2. |
-| 5 | The network is like a giant switchboard. It reads the card number and routes the question to Amina's bank: can this person pay 4 euros? | Switchboard lines, one lights up toward YOUR BANK. |
-| 6 | Her bank checks a few things very fast. Is there enough money? Is the card real? And does this look like her? | YOUR BANK with three checkboxes: balance, real card, fraud score. Step 3. |
-| 7 | Is the card real? The chip on her card creates a fresh one-time code for every payment. Copy the card number and you still can't make that code. | Chip icon generating a code "A7F3", then a new one "9K2B". |
-| 8 | Does it look like her? A coffee abroad, right after she bought a plane ticket, makes sense. A TV in a third country an hour later doesn't. That's why banks sometimes block your card when you travel. | Fraud meter: green for coffee, red for TV. |
-| 9 | Yes travels all the way back. Two seconds, three companies, one answer. | Green "APPROVED" travels back along every arrow. |
-| 10 | And the funny part: no money has actually moved yet. That was only permission. The real money moves later, often in a day or two, and that's why your app says "pending". | Coins sit still; a calendar flips forward and then they move. Step 4. |
-| 11 | **Verdict:** approved means your bank said "I promise she can pay." Paid comes later. | Summary panel. |
+| 1 | Amina's on holiday. She taps her card for a coffee and two seconds later: approved. Her bank is in another country. So who said yes? | Cover. Amina, terminal, a far-away bank. Red `?`. |
+| 2 | Let's slow those two seconds down. | Clock rewinding "2.0s". |
+| 3 | First, her card's chip creates a one-time code just for this payment. It mixes the amount, a random number from the terminal, and a counter, signed with a secret key that never leaves the chip. Copying her card number doesn't give you that key. | Chip → code `ARQC 7F3A…`. Next tap → different code. `DEV TAG: EMV cryptogram (ARQC) · amount + unpredictable number + counter` |
+| 4 | The terminal sends the request to the café's bank. | Arrow → CAFÉ'S BANK. Step 1. `DEV TAG: acquirer` |
+| 5 | That bank doesn't know Amina. But the card number tells it which network to use, Visa or Mastercard. | Arrow → CARD NETWORK. Step 2. |
+| 6 | Banks and networks talk in a message format that's decades old and still runs most card payments in the world. The request is literally a message with a code: "0100, may she pay 4 euros?" | Message card: `0100 · amount 4.00 EUR · card ****1234`. `DEV TAG: ISO 8583 · MTI 0100 / 0110` |
+| 7 | The network routes it to Amina's bank. Her bank checks: is the chip code real, is there enough money, and does this look like her? | YOUR BANK, three checkboxes. Step 3. `DEV TAG: issuer` |
+| 8 | That last one is a fraud model scoring the payment in milliseconds. A coffee abroad right after she booked a flight looks normal. A TV in a third country an hour later doesn't. That's why cards sometimes get blocked when you travel. | Fraud meter green for coffee, red for TV. |
+| 9 | The answer, "0110, approved", travels all the way back. If her bank is down, the network can even approve small payments on its behalf. | Green `0110 APPROVED` back along every arrow. Small note: `DEV TAG: stand-in processing` |
+| 10 | **Plot twist: no money moved.** That was only a promise. The real money is settled later in batches, usually in a day or a few, and that's why your app says "pending". | Coins frozen, calendar flips, then coins move. Step 4. `DEV TAG: authorization ≠ clearing & settlement` |
+| 11 | **Verdict:** approved means your bank promised you can pay. Paid comes later. And bonus trap: when a card machine abroad asks "pay in your home currency?", choose the local one. The "home currency" option usually comes with a worse exchange rate. Did you know that? Yes or no. | Terminal screen: "EUR" ✅ vs "USD" ❌. `DEV TAG: dynamic currency conversion` `DEVTRAPS #4` |
+
+**Caption:** No money moves when your card says "approved" 💳 The 2 seconds explained, plus the trap that costs you money abroad. #devtraps
+**Hashtags:** #payments #fintech #systemdesign #softwareengineering #travelhacks #techexplained #banking #howitworks
+**Pinned comment:** Dev notes: chip and contactless payments use EMV; the card produces an ARQC cryptogram from transaction data, a terminal unpredictable number and the ATC. Authorization flows acquirer → network → issuer, typically as ISO 8583 messages (0100 request / 0110 response). Networks can stand in if the issuer is unavailable. Clearing and settlement happen later in batches. DCC usually adds a markup.
 
 ---
 
 ## EP 5: The internet cut out. Were you charged twice?
 
-**Title card:** WHY DON'T YOU GET CHARGED TWICE?
+**Cover:** YOU PRESSED PAY. THE APP FROZE. NOW WHAT?
 **Steps panel:** 1 LOST REPLY · 2 RETRY · 3 IDEMPOTENCY KEY · 4 SAME ANSWER
 
 | # | VO | SCREEN |
 |---|----|--------|
-| 1 | You press Pay. The internet cuts out. The app just spins. Did it go through? Do you press again? | Title card. Phone with a spinner, "Pay 50$" button, Wi-Fi icon cut. |
-| 2 | This is one of the hardest problems in payments, and almost nobody thinks about it. | Amina staring at the spinner. |
-| 3 | Here's the trap. Amina's payment reached the server. The server charged her. Then, on the way back, the reply got lost. | Request arrow reaches SERVER, "CHARGED 50$". Reply arrow breaks halfway. Step 1. |
-| 4 | Her phone never heard back. From her side, it looks like nothing happened. So the app tries again. | Phone shows "Retrying…". Step 2. |
-| 5 | If the server treats that as a brand new payment, she pays 100 dollars for a 50 dollar order. | Second request, server "CHARGED 50$" again, total "100$" in red. |
-| 6 | So how do good apps stop this? Before sending anything, the app gives this payment a unique ID. A random label, like a receipt number. Developers call it an idempotency key. | Label "pay_8f3a…" stuck to the payment. Step 3. |
-| 7 | The server writes that label down with the result. When the same label shows up again, it doesn't charge. It looks it up and says: I already did this one, here's the same answer. | Server notebook: "pay_8f3a… → done". Retry arrives, server points at the notebook, replies "already paid". Step 4. |
-| 8 | Press it once, press it five times, lose signal ten times. One label, one charge. | Five retries, all with the same label, one coin. |
-| 9 | And no, greying out the button isn't enough. The problem is the lost reply, not the second tap. | Disabled button with a small red X: "not the fix". |
-| 10 | **Verdict:** if you build anything that takes money, every retry needs to be safe to repeat. And if you're a user and the app spins, wait and check your history before you tap again. Not every app gets this right. | Summary panel. |
+| 1 | You press Pay. The internet drops. The app just spins. Did it go through? Do you press again? | Cover. Spinner, "Pay $50", Wi-Fi cut. Red `?`. |
+| 2 | This is one of the hardest problems in payments, and the reason is simple: a timeout doesn't mean it failed. | Text slam: `TIMEOUT ≠ FAILED` |
+| 3 | Amina's request reached the server. The server charged her card. Then the reply got lost on the way back. | Request reaches SERVER: "CHARGED $50". Reply arrow snaps. Step 1. |
+| 4 | Her phone never heard back. From its side, nothing happened. So it tries again, which is exactly what it should do. | "Retrying…". Step 2. `DEV TAG: retry with exponential backoff` |
+| 5 | If the server treats that as a new payment, Amina pays a hundred dollars for a fifty dollar order. | Second request, "CHARGED $50" again, total "$100" in red. Red `?`. |
+| 6 | So good apps do this: before sending anything, the app creates a random ID for this one payment and saves it. Every retry sends the same ID. Developers call it an idempotency key. Idempotent just means: doing it twice gives the same result as doing it once. | Label `Idempotency-Key: 8f3a2c…` stuck on the request. Step 3. `DEV TAG: client-generated UUID v4` |
+| 7 | The server saves that key together with the result. When the key comes back, it doesn't charge again. It looks up the saved result and sends the exact same answer. | Server table: `8f3a2c → 200 OK, charge ch_123`. Retry hits the table, same reply. Step 4. |
+| 8 | **But here's the trap most tutorials skip.** What if two retries arrive at the exact same millisecond? Both check, both see nothing saved, both charge. | Two arrows arrive together, both pass. Red `?`. |
+| 9 | So the key is saved first, with a database rule that it must be unique. Only one request can claim it. The other one waits, then gets the same answer. And if someone reuses a key with a different amount, the server rejects it. | `UNIQUE(idempotency_key)` lock icon. One arrow passes, one waits. `DEV TAG: unique constraint · same key + different body → error` |
+| 10 | Stripe, for example, works exactly like this, and keeps those keys for at least 24 hours. | Small card: `Stripe · Idempotency-Key header · ≥24h` |
+| 11 | And no, greying out the Pay button isn't the fix. The danger is the lost reply, not the second tap. | Disabled button with red X. |
+| 12 | **Verdict:** builders, every retry that touches money needs an idempotency key. Users, if the app spins, check your payment history before you tap again. Not every app gets this right. Have you ever been charged twice? Yes or no. | Summary panel. `DEVTRAPS #5` |
+
+**Caption:** Pressed pay, app froze, pressed again… were you charged twice? 😬 The one word that saves you: idempotency. #devtraps
+**Hashtags:** #systemdesign #backend #payments #softwareengineering #api #fintech #coding #systemdesigninterview
+**Pinned comment:** Dev notes: generate the key client-side and persist it before the first attempt. Server: insert the key under a unique constraint before doing work, store the response, replay it on repeat, reject same key + different payload. Retry with exponential backoff and jitter. Stripe documents the Idempotency-Key header and prunes keys after 24h.
 
 ---
 
 ## EP 6: Your face unlocks it. A photo of your face doesn't.
 
-**Title card:** WHY CAN'T A PHOTO UNLOCK YOUR PHONE?
-**Steps panel:** 1 30,000 DOTS · 2 DEPTH MAP · 3 STAYS ON PHONE · 4 THE TRAP
+**Cover:** WHY CAN'T A PHOTO UNLOCK YOUR PHONE?
+**Steps panel:** 1 30,000 DOTS · 2 DEPTH MAP · 3 NEVER LEAVES THE PHONE · 4 THE CHEAP-PHONE TRAP
 
 | # | VO | SCREEN |
 |---|----|--------|
-| 1 | Your phone opens when it sees your face. So why doesn't it open when someone holds up a photo of you? | Title card. Phone, a face, a printed photo with a red X. |
-| 2 | Because the phone isn't just looking at your face. It's measuring it. | Amina facing her phone. |
-| 3 | On phones like the iPhone, a tiny projector shoots around thirty thousand invisible infrared dots onto your face. | Fan of dots spraying from the top of the phone onto a face outline. Step 1. |
-| 4 | An infrared camera sees how those dots bend over your nose, your cheeks, your eyes. From that it builds a 3D shape: a depth map. | Dots turn into a 3D mesh of a face. Step 2. |
-| 5 | A photo is flat. Every dot lands on the same flat surface. No nose, no depth, no match. | Same dots on a flat rectangle. "FLAT" label. Red X. |
-| 6 | It also checks that your eyes are open and looking at the screen, so it won't open while you sleep. | Eyes open icon with a green check, closed eyes with a red X. |
-| 7 | Your face isn't saved as a picture. It's turned into numbers, and those numbers stay locked in a special chip on your phone. They're never sent to the internet. | Mesh becomes numbers, numbers go into a CHIP with a lock. Cloud icon crossed out. Step 3. |
-| 8 | **But here's the trap.** Many cheaper phones don't have that dot projector. Their face unlock uses the normal front camera, which only sees a flat picture. | Cheaper phone, no dots, just a camera. Step 4. |
-| 9 | Some of those can be fooled by a good photo or a video. That's why many banking apps won't let you log in with that kind of face unlock. | Photo held up, phone unlocks, red warning. |
-| 10 | **Verdict:** 3D face unlock measures you. 2D face unlock just looks at you. If your phone doesn't have the dots, use a PIN or your fingerprint for anything important. | Summary panel: 3D vs 2D. |
+| 1 | Your phone unlocks when it sees your face. So why doesn't it unlock when someone holds up a photo of you? | Cover. Phone, face, photo with red X. Red `?`. |
+| 2 | Because on phones like the iPhone, it isn't looking at your face. It's measuring it. | Amina facing her phone. |
+| 3 | A tiny projector next to the camera shoots more than 30,000 invisible infrared dots onto your face. A light you can't see makes it work in the dark too. | Fan of dots onto a face outline. Step 1. `DEV TAG: TrueDepth · dot projector · flood illuminator` |
+| 4 | An infrared camera reads how those dots bend over your nose, cheeks and eyes, and builds a 3D shape: a depth map. | Dots become a 3D mesh. Step 2. `DEV TAG: IR camera · depth map` |
+| 5 | A photo is flat. Every dot lands on the same flat surface. No nose, no depth, no match. | Same dots on a flat rectangle, "FLAT", red X. |
+| 6 | It also checks that your eyes are open and looking at the screen, so it won't open while you're asleep. | Open eyes ✓, closed eyes ✗. `DEV TAG: attention detection` |
+| 7 | Your face is never saved as a picture. A neural network turns it into numbers, and those numbers stay inside a separate locked chip, the Secure Enclave. Apps never get them. Apple's servers never get them. Apps only get a yes or a no. | Mesh → numbers → CHIP with padlock. Cloud crossed out. An app receives only "✓". Step 3. `DEV TAG: Secure Enclave · on-device only` |
+| 8 | Apple says the chance a random stranger unlocks it is about 1 in a million. Higher for identical twins and young children. | Big "1 : 1,000,000", small note "twins". |
+| 9 | **But here's the trap.** Many phones don't have that dot projector. Their face unlock uses the normal selfie camera, which only sees a flat image. | Cheaper phone, just a camera. Step 4. Red `?`. |
+| 10 | Android rates every unlock method in classes. Weak face unlock can open your home screen, but apps that ask for the strong level, like many banking apps, won't accept it. That's why your bank app sometimes asks for your fingerprint or PIN instead. | Three bars: `Class 3 STRONG` `Class 2 WEAK` `Class 1 CONVENIENCE`. Bank app accepts only Class 3. `DEV TAG: BiometricPrompt · BIOMETRIC_STRONG` |
+| 11 | Some newer phones, like Google's Pixel 8, reached the strong level with only a camera and smarter AI. But many cheaper ones can still be fooled by a good photo or video. | Pixel badge "Class 3 ✓". Cheap phone unlocking for a photo, red warning. |
+| 12 | **Verdict:** 3D face unlock measures you. Basic 2D face unlock just looks at you. If your phone has no dot projector, check its face unlock settings, and use a fingerprint or PIN for anything important. Does your phone have the dots? Yes or no. | Summary: 3D vs 2D. `DEVTRAPS #6` |
+
+**Caption:** Why a photo can't unlock an iPhone… but might unlock your phone 📸 #devtraps
+**Hashtags:** #faceid #cybersecurity #android #iphone #techexplained #softwareengineering #howitworks #privacy
+**Pinned comment:** Dev notes: Face ID uses the TrueDepth system (30,000+ IR dots, IR camera, flood illuminator); the face template is processed on-device and protected by the Secure Enclave. Apple quotes ~1 in 1,000,000 false match for a single face. Android grades biometrics as Class 3 (Strong), Class 2 (Weak) and Class 1 (Convenience); apps asking for BIOMETRIC_STRONG need Class 3. Pixel 8 face unlock is Class 3.
 
 ---
 
-## Open choices before production
+## Still to decide before production
 
-- **Voice:** your own recording (most personal, best for trust) or an AI voiceover.
-- **Character name:** Amina is a placeholder. Swap it for any name.
-- **Ending line / CTA:** each video ends on its verdict; a follow line ("Follow for more traps") can be added.
+- **Voice:** your own recording, or AI voiceover (ElevenLabs).
+- **Character name:** Amina is a placeholder.
+- **Posting order (suggestion):** EP 5 (charged twice) first: the strongest "this happened to me" hook and the best fit for developer saves. Then EP 3, EP 4, EP 1, EP 6, EP 2.

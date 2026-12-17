@@ -1,0 +1,23 @@
+You press play on Netflix, and it just starts. Every single time. But one movie can be several gigabytes. Have you ever asked yourself how it starts playing in about a second? Most people never do. So let's find out.
+
+Daniel opens Netflix and presses play on a movie. He thinks his TV is downloading one big video file. It isn't. It never was.
+
+Long before Daniel pressed play, Netflix cut that movie into small pieces, each only a few seconds long. His player only needs the first few pieces to start. That's why it begins almost instantly.
+
+But it gets smarter. Every piece exists in many versions. Low quality, HD, full HD, 4K. And in different compression formats, because a phone, a laptop and a smart TV don't all decode video the same way.
+
+Netflix even tunes the compression for each title. A simple cartoon with flat colors needs far fewer bits than a dark action movie full of explosions. So each one gets its own settings. Netflix calls this per-title encoding.
+
+So which version does Daniel get? His player is constantly watching two numbers. How fast the pieces are arriving. And how many seconds of video it already has saved up. That's called the buffer.
+
+At the very start, the buffer is empty. So the player plays it safe, and picks a lower quality that arrives fast. As the buffer fills up, it switches to sharper versions, piece by piece. That's why the first few seconds sometimes look blurry, and then suddenly snap into focus. It's not your internet failing. It's the player being careful. This is called adaptive bitrate streaming.
+
+And if Daniel's Wi-Fi drops for a moment, the player slides back down to a lower quality instead of stopping. A slightly blurry picture is better than a spinning wheel.
+
+Now here's the real problem. A new season drops. Millions of people press play on the same evening. If all of that video came from a few data centers far away, the internet itself would choke.
+
+So Netflix built its own delivery network, called Open Connect. It gives internet providers its own servers, for free, to place inside their networks, close to where people live. And every night, when the network is quiet, Netflix fills those boxes with the shows people are likely to watch the next day.
+
+So when Daniel presses play, the menus and the recommendations come from the cloud. But the movie itself usually travels just a few kilometers, from a box inside his own internet provider.
+
+So. You never download the movie. You download the next few seconds, from a box down the street, over and over again. Did you know the blurry start was on purpose? Yes or no.

@@ -1,0 +1,25 @@
+You tap pay, and the app just spins. You've been there. But have you ever asked yourself what really happens if you tap again? Do you pay twice? Most people never think about it. Developers think about it a lot. So let's find out.
+
+You hit pay. Your internet cuts out. The app just spins. Do you press it again?
+
+Careful. Because "it timed out" does not mean "it failed."
+
+Watch. Marco's payment reaches the server. The server charges his card. Fifty bucks. Gone. Then the reply? Lost on the way back.
+
+His phone heard nothing. As far as it knows, nothing happened. So it tries again.
+
+And if the server thinks that's a new payment? Fifty, plus fifty. A hundred dollars. For one order.
+
+So good apps do one tiny thing. Before sending anything, the app makes a random ID for this one payment. Every retry carries the same ID. That's an idempotency key. Fancy word. Simple idea: do it twice, same result as once.
+
+The server writes that key down, with the result. Key shows up again? No new charge. It just replays the same answer. "Already done. Here you go."
+
+Now here's the trap most tutorials skip. Two retries. Same exact millisecond. Both check. Both see nothing. Both charge.
+
+The fix? Claim the key first, with a database rule: this key must be unique. One request wins. The other waits, and gets the same answer. Same key, with a different amount? Rejected.
+
+Stripe does exactly this, and keeps those keys for at least twenty-four hours.
+
+And greying out the pay button? Not the fix. The danger was never the second tap. It's the lost reply.
+
+Builders: anything that touches money needs an idempotency key. Everyone else: app spinning? Check your payment history before you tap again. Ever been charged twice? Yes or no.

@@ -1,0 +1,25 @@
+You've clicked "forgot password" more times than you can count. And every time, the app makes you create a new one. But have you ever asked yourself why it doesn't just tell you your old password? It clearly knows who you are. Nobody asks this. So let's find out.
+
+Sara signs up for an app with the password "sunflower22".
+
+A well-built app does not save that password. Not anywhere. Instead, it runs it through something called a hash function. Think of it as a one-way blender. The password goes in, and a long scramble of letters comes out. There's no way to turn the scramble back into the password. That scramble is all the app keeps.
+
+When Sara logs in, the app blends whatever she typed, and compares the two scrambles. If they match, she's in. The app never needed her real password.
+
+But there's a problem. Millions of people use the same passwords, like one, two, three, four, five, six. Same password, same scramble. Attackers keep huge lists of common passwords that are already blended. Crack one, and you crack everyone who used it.
+
+So before blending, the app adds a random value that's different for every user. It's called a salt. Now Sara and a stranger with the exact same password end up with completely different scrambles. The salt isn't even secret. It's stored right next to the scramble. Its only job is to make every scramble unique.
+
+Now here's where a lot of developers get it wrong. Common hash functions, like SHA-256, are designed to be fast. That's great for checking files. It's terrible for passwords. A single gaming graphics card can try billions of guesses per second against a fast hash.
+
+Password hashing functions are slow on purpose. Bcrypt. Scrypt. And Argon2, which security experts currently recommend first. One login takes a fraction of a second, and you'd never notice. But for an attacker trying billions of guesses, that tiny delay turns hours into years.
+
+So when Sara forgets her password, there's nothing to send her. The app simply doesn't have it.
+
+Instead, it creates a long random code, puts it in a link, and emails it to her. The app stores only a hash of that code too. The link expires in minutes, and it works exactly once. Clicking it proves she owns the email, and she sets a new password.
+
+A good app also says something like: "If an account exists for that email, we've sent a link." Even when there's no account. That way, nobody can use the reset form to find out who's signed up.
+
+And after the reset, good apps log you out on every other device. Just in case someone else was in your account.
+
+So. If a website ever emails you your actual password, that's a red flag. It means they stored it in a way that can be read. If they get hacked, so do you. Change that password today, and never reuse it anywhere else. Has a site ever emailed you your password? Yes or no.

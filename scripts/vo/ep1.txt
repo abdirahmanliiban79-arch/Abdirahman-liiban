@@ -1,0 +1,27 @@
+You've seen it a thousand times. Two little ticks turn blue, and you know they read your message. But have you ever asked yourself how WhatsApp actually knows that? Even when their phone was off all night? Almost nobody asks. So let's find out.
+
+Leila texts Omar: "are you up?" Before the message even leaves her phone, it gets locked. WhatsApp uses end-to-end encryption, built on the Signal Protocol. Only Omar's phone holds the key to open it. Not WhatsApp. Not anyone in between.
+
+Her phone keeps one connection open to WhatsApp's servers, all the time. The locked message goes up that connection, with a unique ID attached, like a tracking number.
+
+The moment the server has it, Leila sees one grey tick. That's all one tick means: the server got it.
+
+But Omar's phone is off. So the server does what a post office does with a parcel when you're not home. It holds it. WhatsApp keeps undelivered messages for up to thirty days. After that, they're deleted.
+
+In the morning, Omar turns his phone on. Apple or Google's push service gives it a nudge. The app wakes up, reconnects, and pulls down everything that was waiting.
+
+Now Omar's phone sends a tiny message back to the server, pointing at that tracking number. Basically: "got it." The server passes it on to Leila. That's the second grey tick. It means the message reached his phone. Not that he saw it.
+
+Then Omar opens the chat. His phone sends one more tiny receipt: "read." That's when both ticks turn blue.
+
+So the ticks aren't WhatsApp guessing. They're receipts, sent by the other person's own phone.
+
+Now here's the part most people miss. The server can't read your messages. But every one of those receipts passes through it. So it can know when you read something, who you talk to, and how often. Not what you said. But a lot about your habits. That's called metadata.
+
+You can turn off read receipts in your privacy settings. Your phone stops sending "read". But you also stop seeing everyone else's blue ticks. That's the deal.
+
+And there are two exceptions. Read receipts still work in group chats. And when you play someone's voice message, they can still see that it was played.
+
+In a group, the ticks only turn blue once every single person has read it. Press and hold the message, tap info, and you can see exactly who read it, and when.
+
+So. One grey tick: the server has it. Two grey ticks: their phone has it. Two blue ticks: they opened it. And it's their own phone telling on them. Did you know read receipts still work in groups? Yes or no.

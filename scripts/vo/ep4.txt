@@ -1,0 +1,25 @@
+You tap your card, and two seconds later it says approved. You've done it a thousand times. But have you ever asked yourself who actually said yes? Especially when you're in another country, and your bank is thousands of kilometers away? Most people never think about it. So let's find out.
+
+Hodan is on holiday. She taps her card to pay for a coffee. Two seconds later: approved. Let's slow those two seconds down.
+
+First, the chip in her card wakes up. It creates a one-time code just for this payment. It mixes the amount, a random number from the payment terminal, and a counter that goes up with every payment. Then it signs all of that with a secret key that never leaves the chip. Someone who copies her card number still can't make that code. This is part of a standard called EMV.
+
+The terminal sends the request to the café's bank. In the payments world, that's called the acquirer.
+
+The café's bank has never heard of Hodan. But her card number tells it which network to use: Visa or Mastercard. So it passes the request along.
+
+Banks and card networks talk in a message format that's older than most developers. It's called ISO 8583, and it still carries a huge share of the world's card payments. The request is a message with a type code: zero one hundred. It basically asks: can this card pay four euros?
+
+The network routes it to Hodan's own bank, the issuer. And her bank runs three checks, in milliseconds.
+
+Is the chip's code real? Is there enough money? And does this actually look like Hodan?
+
+That last check is a fraud model. A coffee abroad, right after she booked a flight? Makes sense. A television in a third country an hour later? Suspicious. That's why cards sometimes get blocked when people travel.
+
+The answer goes back the same way. Message type zero one ten. Approved. And if Hodan's bank is down for a moment, the network can step in and approve small payments on its behalf. That's called stand-in processing.
+
+Now here's the plot twist. No money has moved. Not a cent. Approved only means her bank promised the café it will pay. The real money moves later, in batches, usually within a few days. That's called clearing and settlement. And it's why your banking app says pending.
+
+And here's a bonus trap that costs travelers money. When a card machine abroad asks if you want to pay in your home currency, it sounds helpful. But the exchange rate it uses usually includes an extra markup. In most cases, paying in the local currency is cheaper, and your own bank does the conversion.
+
+So. Approved means your bank promised. Paid comes later. And abroad, pick the local currency. Did you know about the home currency trap? Yes or no.

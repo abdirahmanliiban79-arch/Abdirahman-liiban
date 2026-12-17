@@ -1,0 +1,25 @@
+Your phone unlocks the moment it sees your face. You do it dozens of times a day. But have you ever asked yourself why a photo of your face doesn't unlock it? Almost nobody does. So let's find out.
+
+Yuki picks up her iPhone, and it unlocks instantly. Because it isn't just looking at her face. It's measuring it.
+
+Next to the front camera is a tiny projector. It fires more than thirty thousand invisible infrared dots onto her face. There's also an invisible light, so it works in total darkness.
+
+An infrared camera reads how those dots land. How they bend around her nose, her cheeks, her eyes. From that, it builds a 3D shape of her face, called a depth map.
+
+A photo is flat. Every dot lands on the same flat surface. No nose. No depth. No match.
+
+It also checks that her eyes are open and looking at the screen. So nobody can unlock it while she's asleep.
+
+And her face is never saved as a picture. A neural network turns it into numbers. Those numbers are protected inside a separate security chip, called the Secure Enclave. Apps never get them. Apple's servers never get them. An app that uses Face ID only ever gets one answer: yes, or no.
+
+Face ID also learns. If Yuki gets new glasses or changes her hair, it slowly updates itself.
+
+Apple says the chance that a random stranger could unlock it is less than one in a million. It's higher for identical twins, and for children under thirteen.
+
+Now here's the trap. Lots of phones don't have that dot projector. Their face unlock uses the normal selfie camera, which only sees a flat picture.
+
+Android grades every unlock method into classes. Class three is strong. Class two is weak. Class one is convenience. Weak face unlock can open your home screen. But apps that require strong biometrics, like many banking apps, won't accept it. That's why your banking app sometimes asks for your fingerprint or your PIN instead.
+
+Some phones, like Google's Pixel 8, reached the strong class using only a camera and smarter AI. But plenty of cheaper phones can still be fooled by a good photo, or a video.
+
+So. 3D face unlock measures you. Basic 2D face unlock just looks at you. If your phone has no dot projector, use your fingerprint or PIN for anything that matters. Does your phone have the dots? Yes or no.

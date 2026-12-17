@@ -1,4 +1,39 @@
-# @im.devtraps: Season 1 scripts (v3, high energy)
+# @im.devtraps: Season 1 scripts
+
+## v4 (current): intros, new names, longer cuts
+
+The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.txt`. Voice: Roger (laid-back, steady), model eleven_multilingual_v2. The v3 scripts below are kept for reference only.
+
+- **Intro on every video.** First the everyday issue ("You press play on Netflix, and it just starts"), then "Have you ever asked yourself…?", then "Most people never do. So let's find out." On screen this is the YOU DO THIS EVERY DAY → HAVE YOU EVER ASKED → NOBODY ASKS THIS → LET'S FIND OUT sequence.
+- **A different person in each episode:** EP1 Leila and Omar, EP2 Daniel, EP3 Sara, EP4 Hodan, EP5 Amina (kept, because the finished voiceover already says it), EP6 Yuki.
+- **Longer, with more detail:** about 2 to 2¾ minutes each. EP1 adds offline queueing (30 days), push wake-up, metadata, the privacy trade-off and group rules. EP2 adds codecs, per-title encoding, the buffer and Open Connect filling overnight.
+
+- **Every episode has its own editing style** (font, background, title, captions, step tracker, scene transitions, music and SFX), so the feed doesn't look copy-pasted. The styles live in `video/engine/themes.js`.
+
+| Ep | Topic | Person | Style | Status |
+|---|---|---|---|---|
+| 1 | WhatsApp blue ticks | Leila → Omar | **chat**: dark chat wallpaper, app header with "typing…", captions as green sent bubbles, steps as tick pills, rounded Fredoka font, messages slide up, light marimba beat | `video/out/devtraps-ep1-whatsapp-blue-ticks.mp4` |
+| 2 | Netflix starts in 1 second | Daniel | **cinema**: letterbox, film grain, left-aligned condensed Bebas titles with red bar, subtitle captions, steps as a video-player chapter scrubber, slow zoom-in cuts, dark trailer drums | `video/out/devtraps-ep2-netflix-one-second.mp4` |
+| 3 | Forgot password | Sara | planned **terminal**: green-on-black console, typed commands, hash scramble | voiceover blocked (ElevenLabs credits) |
+| 4 | Card approved abroad | Hodan | planned **boarding pass / map**: warm travel palette, route lines, stamp transitions | voiceover blocked (ElevenLabs credits) |
+| 5 | Charged twice | Amina | **neon**: the original marker + neon whiteboard look | `video/out/devtraps-ep5-charged-twice-v2.mp4` |
+| 6 | Photo can't unlock Face ID | Yuki | planned **blueprint scan**: blue grid, dot-projector scan lines, HUD readouts | voiceover blocked (ElevenLabs credits) |
+
+### How a video is built
+
+`video/engine/` holds the shared look: components, intro, captions, step list and layout. Each episode folder has `vo.wav`, `words.json` (word timings from ElevenLabs Scribe) and `scenes.js`, where scenes are tied to spoken phrases, not seconds.
+
+    cd video
+    ffmpeg -i ep1/vo.mp3 -ar 44100 -ac 1 ep1/vo.wav   # vo.wav is not committed; rebuild it from vo.mp3
+    # EP5: intro.mp3 + 0.6 s silence + ep5/assets/vo_raw.mp3, concatenated into ep5/vo.wav
+    node render.js ep1 --preview 10,40,90   # stills in ep1/build/
+    node render.js ep1                       # ep1/build/video.mp4
+    python3 audio.py ep1                     # music + sfx + voice -> ep1/build/mix.wav
+    ffmpeg -i ep1/build/video.mp4 -i ep1/build/mix.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out/ep1.mp4
+
+---
+
+# v3 (superseded)
 
 Format reference: KodeKloud's system design explainer (Mysocial idea 3081, format only, never the topic).
 

@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Marker;src:url(assets/PermanentMarker.woff2)}
+@font-face{font-family:InterX;src:url(assets/Inter-ExtraBold.otf)}
+@font-face{font-family:InterB;src:url(assets/Inter-Bold.otf)}
+@font-face{font-family:Mono;src:url(assets/JetBrainsMono-Bold.ttf)}
+html,body{margin:0;background:#000}
+canvas{display:block}
+</style></head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="words.js"></script>
+<script>
+// ======================= ENGINE =======================
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const X = cv.getContext('2d');
+
+const C = {
+  bg: '#0b0d12', ink: '#f4f1ea', dim: '#5b6170', grid: '#161a22',
+  orange: '#ff9f1c', cyan: '#2ee6d6', yellow: '#ffd23f', purple: '#a98bff',
+  red: '#ff4d6d', green: '#3ddc84', blue: '#4da3ff', grey: '#3a3f4b'
+};
+const DURATION = 97.8;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const p = (t, t0, d) => clamp((t - t0) / d);
+const eOut = k => 1 - Math.pow(1 - k, 3);
+const eInOut = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eBack = k => { const c1 = 1.9, c3 = c1 + 1; return k <= 0 ? 0 : 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+const pop = (t, t0, d = .38) => eBack(p(t, t0, d));
+const fade = (t, t0, d = .25) => eOut(p(t, t0, d));
+const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+function rr(x, y, w, h, r) { X.beginPath(); X.roundRect(x, y, w, h, r); }
+function glow(color, blur) { X.shadowColor = color; X.shadowBlur = blur; }
+function noGlow() { X.shadowBlur = 0; X.shadowColor = 'transparent'; }
+
+function text(s, x, y, o = {}) {
+  X.save();
+  X.font = `${o.size || 40}px ${o.font || 'Marker'}`;
+  X.textAlign = o.align || 'center';
+  X.textBaseline = o.base || 'middle';
+  X.globalAlpha *= (o.alpha ?? 1);
+  if (o.stroke) { X.lineJoin = 'round'; X.lineWidth = o.stroke; X.strokeStyle = o.strokeColor || '#000'; X.strokeText(s, x, y); }
+  if (o.glow) glow(o.glowColor || o.color, o.glow);
+  X.fillStyle = o.color || C.ink;
+  X.fillText(s, x, y);
+  X.restore();
+}
+function measure(s, size, font = 'Marker') { X.save(); X.font = `${size}px ${font}`; const w = X.measureText(s).width; X.restore(); return w; }
+
+// scale around a point
+function scaled(x, y, s, fn) { if (s <= 0.001) return; X.save(); X.translate(x, y); X.scale(s, s); X.translate(-x, -y); fn(); X.restore(); }
+function alpha(a, fn) { if (a <= 0.001) return; X.save(); X.globalAlpha *= a; fn(); X.restore(); }
+
+// neon box centered
+function box(cx, cy, w, h, color, o = {}) {
+  X.save();
+  rr(cx - w / 2, cy - h / 2, w, h, o.r ?? 18);
+  X.fillStyle = o.fill || 'rgba(10,12,18,0.92)'; X.fill();
+  glow(color, o.glow ?? 18); X.lineWidth = o.lw || 4; X.strokeStyle = color; X.stroke();
+  X.restore();
+  if (o.label) text(o.label, cx, cy + (o.dy || 2), { size: o.size || 34, color: o.textColor || color, font: o.font || 'Marker' });
+}
+
+// dev tag chip
+function devTag(s, x, y, a = 1, color = C.cyan) {
+  alpha(a, () => {
+    const size = 26; const w = measure(s, size, 'Mono') + 120;
+    const sc = 0.85 + 0.15 * eBack(clamp(a));
+    scaled(x, y, sc, () => {
+      rr(x - w / 2, y - 26, w, 52, 10); X.fillStyle = 'rgba(8,10,14,0.95)'; X.fill();
+      X.lineWidth = 2.5; X.strokeStyle = color; X.setLineDash([8, 6]); X.stroke(); X.setLineDash([]);
+      rr(x - w / 2 + 8, y - 17, 74, 34, 7); X.fillStyle = color; X.fill();
+      text('DEV', x - w / 2 + 45, y + 1, { size: 20, font: 'Mono', color: '#0b0d12' });
+      text(s, x - w / 2 + 96, y + 1, { size, font: 'Mono', color, align: 'left' });
+    });
+  });
+}
+
+// arrow with travelling packet; prog 0..1
+function arrow(x1, y1, x2, y2, prog, color, o = {}) {
+  if (prog <= 0) return;
+  const bx = o.breakAt ?? 2; // fraction where it breaks
+  const pe = Math.min(prog, bx);
+  const ex = lerp(x1, x2, pe), ey = lerp(y1, y2, pe);
+  X.save(); glow(color, 14); X.strokeStyle = color; X.lineWidth = o.lw || 5; X.setLineDash(o.dash || [18, 12]);
+  X.lineDashOffset = -(o.t || 0) * 60;
+  X.beginPath(); X.moveTo(x1, y1); X.lineTo(ex, ey); X.stroke(); X.setLineDash([]);
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  if (prog >= 1 && bx > 1) { // head
+    X.fillStyle = color; X.beginPath();
+    X.moveTo(x2, y2); X.lineTo(x2 - 26 * Math.cos(ang - .45), y2 - 26 * Math.sin(ang - .45));
+    X.lineTo(x2 - 26 * Math.cos(ang + .45), y2 - 26 * Math.sin(ang + .45)); X.closePath(); X.fill();
+  } else if (prog < 1 && prog < bx) { // packet
+    X.fillStyle = color; X.beginPath(); X.arc(ex, ey, 11, 0, 7); X.fill();
+  }
+  X.restore();
+  if (o.label) {
+    const mx = lerp(x1, x2, .5), my = lerp(y1, y2, .5) + (o.labelDy ?? -34);
+    text(o.label, mx, my, { size: o.labelSize || 28, color, font: o.labelFont || 'Mono', alpha: clamp(prog * 3) * (o.labelAlpha ?? 1) });
+  }
+}
+
+function stick(x, y, s, color, label, t) {
+  X.save(); X.translate(x, y); X.scale(s, s);
+  glow(color, 10); X.strokeStyle = color; X.lineWidth = 5; X.lineCap = 'round';
+  const bob = Math.sin((t || 0) * 3) * 2;
+  X.beginPath(); X.arc(0, -78 + bob, 22, 0, 7); X.stroke();
+  X.beginPath(); X.moveTo(0, -56 + bob); X.lineTo(0, 10); X.moveTo(0, -36 + bob); X.lineTo(-30, -6); X.moveTo(0, -36 + bob); X.lineTo(30, -12);
+  X.moveTo(0, 10); X.lineTo(-22, 58); X.moveTo(0, 10); X.lineTo(22, 58); X.stroke();
+  X.restore();
+  if (label) text(label, x, y + 96 * s, { size: 30, color });
+}
+
+function phone(x, y, s, color, screenFn) {
+  const w = 150, h = 270;
+  X.save(); X.translate(x, y); X.scale(s, s);
+  rr(-w / 2, -h / 2, w, h, 24); X.fillStyle = '#0e1118'; X.fill();
+  glow(color, 16); X.lineWidth = 5; X.strokeStyle = color; X.stroke(); noGlow();
+  rr(-24, -h / 2 + 12, 48, 8, 4); X.fillStyle = color; X.globalAlpha = .6; X.fill(); X.globalAlpha = 1;
+  if (screenFn) screenFn(w, h);
+  X.restore();
+}
+
+function server(x, y, s, color, t, label, ledColor) {
+  X.save(); X.translate(x, y); X.scale(s, s);
+  for (let i = 0; i < 3; i++) {
+    const yy = -95 + i * 66;
+    rr(-90, yy, 180, 52, 10); X.fillStyle = '#0e1118'; X.fill();
+    glow(color, 12); X.lineWidth = 4; X.strokeStyle = color; X.stroke(); noGlow();
+    X.fillStyle = color; X.globalAlpha = .5; X.fillRect(-70, yy + 22, 70, 7); X.globalAlpha = 1;
+    const on = Math.sin(t * 9 + i * 2.1) > -.2;
+    X.fillStyle = on ? (ledColor || C.green) : '#1c2a22'; glow(ledColor || C.green, on ? 12 : 0);
+    X.beginPath(); X.arc(62, yy + 26, 8, 0, 7); X.fill(); noGlow();
+  }
+  X.restore();
+  if (label) text(label, x, y + 150 * s, { size: 28, color });
+}
+
+function wifi(x, y, s, color, broken) {
+  X.save(); X.translate(x, y); X.scale(s, s); X.lineCap = 'round';
+  X.strokeStyle = broken ? C.dim : color; X.lineWidth = 5;
+  for (let i = 1; i <= 3; i++) { X.beginPath(); X.arc(0, 10, i * 14, -Math.PI * .78, -Math.PI * .22); X.stroke(); }
+  X.fillStyle = broken ? C.dim : color; X.beginPath(); X.arc(0, 10, 4, 0, 7); X.fill();
+  if (broken) { glow(C.red, 10); X.strokeStyle = C.red; X.lineWidth = 6; X.beginPath(); X.moveTo(-26, -34); X.lineTo(26, 18); X.stroke(); }
+  X.restore();
+}
+
+function spinner(x, y, r, t, color) {
+  X.save(); X.translate(x, y); X.rotate(t * 7);
+  X.lineWidth = 7; X.lineCap = 'round'; glow(color, 10);
+  X.strokeStyle = color; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 1.4); X.stroke(); X.restore();
+}
+
+function redQ(x, y, a, t, size = 120) {
+  if (a <= 0) return;
+  const s = eBack(clamp(a)); const j = (rnd(Math.floor(t * 20)) - .5) * 8 * (a < 1 ? 1 : .25);
+  scaled(x, y, s, () => {
+    text('?', x + j + 5, y, { size, color: C.cyan, alpha: .45 });
+    text('?', x - j - 5, y, { size, color: C.red, glow: 30 });
+  });
+}
+
+function stamp(s, x, y, a, color, o = {}) {
+  if (a <= 0) return;
+  const k = clamp(a);
+  const sc = lerp(2.2, 1, eOut(k)), rot = (o.rot ?? -8) * Math.PI / 180;
+  X.save(); X.globalAlpha *= clamp(k * 3); X.translate(x, y); X.rotate(rot); X.scale(sc, sc);
+  const size = o.size || 74; const w = measure(s, size) + 60, h = size * 1.25;
+  rr(-w / 2, -h / 2, w, h, 14); X.fillStyle = o.fill || 'rgba(11,13,18,.85)'; X.fill();
+  glow(color, 22); X.lineWidth = 7; X.strokeStyle = color; X.stroke(); noGlow();
+  text(s, 0, 4, { size, color });
+  X.restore();
+}
+
+function lock(x, y, s, color, open = 0) {
+  X.save(); X.translate(x, y); X.scale(s, s); glow(color, 16);
+  X.strokeStyle = color; X.lineWidth = 7;
+  X.beginPath(); X.arc(0, -18 - open * 14, 26, Math.PI, 0); X.lineTo(26, 6 - open * 14); X.moveTo(-26, -18 - open * 14); X.lineTo(-26, 6 - open * 14); X.stroke();
+  rr(-40, -4, 80, 62, 10); X.fillStyle = color; X.fill();
+  X.fillStyle = '#0b0d12'; X.beginPath(); X.arc(0, 22, 8, 0, 7); X.fill(); X.fillRect(-3, 22, 6, 18);
+  X.restore();
+}
+
+function hourglass(x, y, s, color, t) {
+  X.save(); X.translate(x, y); X.rotate(Math.floor(t * 1.2) % 2 ? Math.PI : 0); X.scale(s, s); glow(color, 10);
+  X.strokeStyle = color; X.lineWidth = 5;
+  X.beginPath(); X.moveTo(-22, -32); X.lineTo(22, -32); X.lineTo(-22, 32); X.lineTo(22, 32); X.closePath(); X.stroke();
+  X.restore();
+}
+
+function check(x, y, s, color) {
+  X.save(); X.translate(x, y); X.scale(s, s); glow(color, 14); X.strokeStyle = color; X.lineWidth = 9; X.lineCap = 'round'; X.lineJoin = 'round';
+  X.beginPath(); X.moveTo(-22, 0); X.lineTo(-6, 16); X.lineTo(24, -18); X.stroke(); X.restore();
+}
+function cross(x, y, s, color) {
+  X.save(); X.translate(x, y); X.scale(s, s); glow(color, 16); X.strokeStyle = color; X.lineWidth = 12; X.lineCap = 'round';
+  X.beginPath(); X.moveTo(-30, -30); X.lineTo(30, 30); X.moveTo(30, -30); X.lineTo(-30, 30); X.stroke(); X.restore();
+}
+
+function badge(s, x, y, a, color, size = 30) {
+  if (a <= 0) return;
+  scaled(x, y, eBack(clamp(a)), () => {
+    const w = measure(s, size, 'InterX') + 44;
+    rr(x - w / 2, y - size * .9, w, size * 1.8, size * .9); X.fillStyle = color; glow(color, 18); X.fill(); noGlow();
+    text(s, x, y + 2, { size, font: 'InterX', color: '#0b0d12' });
+  });
+}
+
+// ---------- timeline for camera fx ----------
+const SHAKES = [], FLASHES = [], SFX = [];
+function fx(t, o) { if (o.shake) SHAKES.push([t, o.shake]); if (o.flash) FLASHES.push([t, o.flash]); if (o.sfx) SFX.push({ t, type: o.sfx, gain: o.gain ?? 1 }); }
+
+// ======================= WORDS / CAPTIONS =======================
+const KEY = /^(pay|gone|new|anything|same|idempotency|key|unique|first|rejected|twice|hundred|before|not|exact|with|trap|wins|fix|money|lost|reply|stripe|careful|charged|charge|failed)$/i;
+const groups = (() => {
+  const out = []; let cur = [];
+  const ws = WORDS.map(([w, s, e]) => ({ w: w.replace(/["“”]/g, ''), s, e }));
+  ws.forEach((wd, i) => {
+    cur.push(wd);
+    const nx = ws[i + 1];
+    const endPunct = /[.?!:,]$/.test(wd.w);
+    const gap = nx ? nx.s - wd.e : 9;
+    if (cur.length >= 3 || endPunct || gap > .28 || !nx) { out.push(cur); cur = []; }
+  });
+  return out.map(g => ({ s: g[0].s, e: g[g.length - 1].e, words: g }));
+})();
+
+function drawCaptions(t, hideRanges, tOld) {
+  if (hideRanges.some(([a, b]) => tOld >= a && tOld < b)) return;
+  let g = null;
+  for (let i = 0; i < groups.length; i++) {
+    const next = groups[i + 1];
+    const end = next ? Math.min(next.s, groups[i].e + .6) : groups[i].e + .6;
+    if (t >= groups[i].s - .05 && t < end) { g = groups[i]; break; }
+  }
+  if (!g) return;
+  const y = 1185, size = 66;
+  const parts = g.words.map(wd => ({ ...wd, txt: wd.w.toUpperCase().replace(/[,]$/, '') }));
+  const space = 22;
+  const widths = parts.map(q => measure(q.txt, size, 'InterX'));
+  const total = widths.reduce((a, b) => a + b, 0) + space * (parts.length - 1);
+  let x = W / 2 - total / 2;
+  const k = pop(t, g.s - .05, .22);
+  scaled(W / 2, y, .8 + .2 * k, () => {
+    parts.forEach((q, i) => {
+      const on = t >= q.s - .03;
+      const isKey = KEY.test(q.w.replace(/[^A-Za-z]/g, '')) || (q.w === q.w.toUpperCase() && /[A-Z]{2,}/.test(q.w));
+      const col = isKey ? C.yellow : C.ink;
+      text(q.txt, x + widths[i] / 2, y, { size, font: 'InterX', color: col, stroke: 14, strokeColor: '#000', alpha: on ? 1 : .35 });
+      x += widths[i] + space;
+    });
+  });
+}
+
+// ======================= LAYOUT PIECES =======================
+const STEPS = [
+  { n: 1, label: 'LOST REPLY', note: 'timeout ≠ fail', color: C.orange, t: 16.2 },
+  { n: 2, label: 'RETRY', note: 'backoff', color: C.cyan, t: 22.3 },
+  { n: 3, label: 'IDEMPOTENCY KEY', note: 'UUID v4', color: C.yellow, t: 40.0 },
+  { n: 4, label: 'THE RACE', note: 'UNIQUE()', color: C.purple, t: 57.0 },
+];
+function drawSteps(t) {
+  const x0 = 80, w = 920, h = 72, gap = 14, y0 = 1262;
+  let active = -1; STEPS.forEach((s, i) => { if (t >= s.t) active = i; });
+  if (t > 85.9) active = 99;
+  STEPS.forEach((s, i) => {
+    const y = y0 + i * (h + gap);
+    const lit = t >= s.t;
+    const isAct = i === active;
+    const k = pop(t, s.t, .45);
+    const col = lit ? s.color : C.grey;
+    const sc = isAct ? 1 + .035 * k : 1;
+    scaled(x0 + w / 2, y + h / 2, sc, () => {
+      rr(x0, y, w, h, 16); X.fillStyle = isAct ? 'rgba(20,22,30,.95)' : 'rgba(12,14,19,.9)'; X.fill();
+      if (lit) glow(col, isAct ? 26 : 8);
+      X.lineWidth = isAct ? 5 : 3; X.strokeStyle = col; X.globalAlpha = lit ? 1 : .6; X.stroke(); X.globalAlpha = 1; noGlow();
+      X.beginPath(); X.arc(x0 + 46, y + h / 2, 24, 0, 7); X.fillStyle = lit ? col : C.grey; X.fill();
+      text(String(s.n), x0 + 46, y + h / 2 + 2, { size: 30, font: 'InterX', color: '#0b0d12' });
+      text(s.label, x0 + 92, y + h / 2 + 3, { size: 40, color: lit ? col : C.dim, align: 'left' });
+      text(s.note, x0 + w - 26, y + h / 2 + 2, { size: 22, font: 'Mono', color: lit ? C.ink : C.dim, align: 'right', alpha: lit ? .85 : .5 });
+    });
+  });
+}
+
+function drawBg(t) {
+  X.fillStyle = C.bg; X.fillRect(0, 0, W, H);
+  X.fillStyle = C.grid;
+  for (let y = 40; y < H; y += 54) for (let x = 27; x < W; x += 54) { X.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  const g = X.createRadialGradient(W / 2, 800, 200, W / 2, 900, 1300);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.75)');
+  X.fillStyle = g; X.fillRect(0, 0, W, H);
+}
+
+function drawHeader(t) {
+  const s = 'SYSTEM DESIGN · DEVTRAPS #5';
+  const w = measure(s, 30, 'InterX') + 50;
+  rr(W / 2 - w / 2, 118, w, 60, 12); X.fillStyle = C.ink; X.fill();
+  text(s, W / 2, 150, { size: 30, font: 'InterX', color: '#0b0d12' });
+}
+
+// title: [ [text,color], ... ] per line
+function drawTitle(lines, a, sc) {
+  alpha(a, () => scaled(W / 2, 300, sc, () => {
+    lines.forEach((line, li) => {
+      const size = line.size || 78;
+      const segs = line.segs;
+      const total = segs.reduce((acc, [s]) => acc + measure(s, size), 0);
+      let x = W / 2 - total / 2; const y = 250 + li * 96;
+      segs.forEach(([s, col]) => { const w = measure(s, size); text(s, x + w / 2, y, { size, color: col || C.ink, glow: col && col !== C.ink ? 18 : 0 }); x += w; });
+    });
+  }));
+}
+const T = (...lines) => lines.map(l => ({ segs: l.map(s => typeof s === 'string' ? [s, C.ink] : s) }));
+
+// ======================= SCENES =======================
+// stage roughly y 470..1130
+const PH = { x: 250, y: 790 }, SV = { x: 850, y: 780 };
+
+function payScreen(t, o) {
+  return (w, h) => {
+    // screen content in phone local coords
+    text('CHECKOUT', 0, -84, { size: 18, font: 'InterX', color: C.dim });
+    text('$50.00', 0, -46, { size: 34, font: 'InterX', color: C.ink });
+    if (o.wifi !== undefined) wifi(48, -112, .42, C.green, o.wifi);
+    if (o.state === 'pay') {
+      const pressed = o.pressed || 0;
+      rr(-52, 10 + pressed * 3, 104, 46, 12); X.fillStyle = C.green; glow(C.green, 14); X.fill(); noGlow();
+      text('PAY', 0, 34 + pressed * 3, { size: 24, font: 'InterX', color: '#0b0d12' });
+    }
+    if (o.state === 'spin') { spinner(0, 40, 24, t, C.cyan); }
+    if (o.state === 'none') { text('No response', 0, 30, { size: 17, font: 'InterB', color: C.red }); text('…', 0, 60, { size: 30, font: 'InterX', color: C.dim }); }
+    if (o.state === 'retry') { spinner(0, 26, 16, t, C.orange); text('Retrying…', 0, 70, { size: 17, font: 'InterB', color: C.orange }); }
+    if (o.state === 'done') { check(0, 30, 1.1, C.green); text('Already done', 0, 76, { size: 16, font: 'InterB', color: C.green }); }
+  };
+}
+
+const scenes = [];
+function scene(t0, t1, title, draw, o = {}) { scenes.push({ t0, t1, title, draw, ...o }); }
+
+// ---- S1 cover 0 - 5.84
+const coverTitle = [
+  { segs: [['YOU PRESSED PAY.', C.ink]], size: 74 },
+  { segs: [['IT ', C.ink], ['FROZE.', C.red]], size: 74 },
+  { segs: [['PAID ', C.ink], ['TWICE?', C.orange]], size: 92 },
+];
+function drawCover(t, lt, isEnd) {
+  const ph = isEnd ? { pressed: 1, wifi: true, state: 'spin' } : {
+    pressed: clamp(1 - Math.abs(t - .7) * 5), wifi: t > 2.0, state: t < 3.6 ? 'pay' : 'spin'
+  };
+  const shake = !isEnd && t > 2 && t < 2.3 ? (rnd(t * 99) - .5) * 14 : 0;
+  phone(430 + shake, 830, 1.55, ph.wifi ? C.red : C.cyan, payScreen(t, { state: ph.state, pressed: ph.pressed, wifi: ph.wifi }));
+  if (!isEnd && t > .5 && t < 1.4) { // tap ripple
+    const k = p(t, .56, .6);
+    alpha(1 - k, () => { X.save(); glow(C.ink, 10); X.strokeStyle = C.ink; X.lineWidth = 5; X.beginPath(); X.arc(430, 885, 20 + k * 90, 0, 7); X.stroke(); X.restore(); });
+  }
+  redQ(800, 760, isEnd ? 1 : p(t, 5.04, .35), t, 200);
+  if (!isEnd) devTag('POST /v1/payments  → ???', 540, 1080, fade(t, 3.6, .3), C.orange);
+}
+scene(0, 5.84, coverTitle, (t, lt) => drawCover(t, lt, false), { titleAt: -1 });
+fx(.56, { sfx: 'tap' }); fx(2.0, { sfx: 'glitch', shake: 10 }); fx(3.6, { sfx: 'tick' }); fx(5.04, { sfx: 'glitch', gain: .7 });
+
+// ---- S2 5.84 - 9.92 rule zero
+scene(5.84, 9.92, T(['RULE ', ['ZERO', C.yellow]], ['OF PAYMENTS']), (t) => {
+  text('"IT TIMED OUT"', 540, 640, { size: 76, color: C.cyan, alpha: fade(t, 6.8, .2), glow: 16 });
+  scaled(540, 790, pop(t, 8.32, .35) * (1 + .05 * Math.sin(t * 12) * (t > 8.3 ? 1 : 0)), () => {
+    text('≠', 540, 790, { size: 190, font: 'InterX', color: C.red, glow: 30 });
+  });
+  text('"IT FAILED"', 540, 950, { size: 76, color: C.red, alpha: fade(t, 9.24, .2), glow: 16 });
+  devTag('no response ≠ no effect', 540, 1080, fade(t, 9.3, .3), C.yellow);
+}, { noCaps: true });
+fx(5.84, { sfx: 'whoosh' }); fx(6.8, { sfx: 'pop' }); fx(8.32, { sfx: 'boom', shake: 16, flash: C.red }); fx(9.24, { sfx: 'pop' });
+
+// ---- S3-S5 payflow 9.92 - 29.92
+function payTitle(t) {
+  if (t < 18.1) return T([['STEP 1: ', C.orange], 'THE'], [['LOST REPLY', C.orange]]);
+  if (t < 23.2) return T([['STEP 2: ', C.cyan], 'THE'], [['RETRY', C.cyan]]);
+  return T(['THE ', ['DOUBLE', C.red]], [['CHARGE', C.red]]);
+}
+scene(9.92, 29.92, null, (t) => {
+  const a1 = pop(t, 10.48), a2 = pop(t, 10.7), a3 = pop(t, 11.5);
+  scaled(110, 840, a1, () => stick(110, 840, 1, C.ink, 'AMINA', t));
+  scaled(PH.x, PH.y, a2, () => {
+    let st = 'spin';
+    if (t > 19.2) st = 'none';
+    if (t > 22.3) st = 'retry';
+    phone(PH.x, PH.y, 1, C.cyan, payScreen(t, { state: st, wifi: t < 30 ? true : false }));
+  });
+  scaled(SV.x, SV.y, a3, () => server(SV.x, SV.y, 1, C.purple, t, 'PAYMENT SERVER'));
+  // request 1
+  arrow(PH.x + 90, 700, SV.x - 110, 700, eInOut(p(t, 11.08, .9)), C.green, { t, label: 'PAY $50' });
+  // charged 1
+  badge('CHARGED $50', SV.x, 560, p(t, 13.1, .4), C.green, 28);
+  // -$50 float
+  if (t > 14.0 && t < 15.6) { const k = p(t, 14.0, 1.4); text('-$50', SV.x + 10, 640 - k * 90, { size: 60, font: 'InterX', color: C.red, alpha: 1 - k * k, glow: 20 }); }
+  stamp('GONE.', 560, 600, p(t, 15.04, .3) * (t < 18.1 ? 1 : 0), C.red, { size: 80, rot: -10 });
+  // reply 1 (breaks)
+  const rp = p(t, 16.16, 1.0);
+  arrow(SV.x - 110, 880, PH.x + 90, 880, rp, C.orange, { t, breakAt: .5, label: rp > 0 ? '200 OK' : '', labelAlpha: t > 16.8 ? .25 : 1, labelDy: 40 });
+  if (t > 16.8) {
+    const k = p(t, 16.8, .5);
+    cross(lerp(SV.x - 110, PH.x + 90, .5), 880, pop(t, 16.8, .3) * .9, C.red);
+    alpha(1 - k, () => { for (let i = 0; i < 6; i++) { X.fillStyle = C.orange; X.fillRect(560 + i * 9 - 25, 880 + k * (60 + i * 25), 10, 5); } });
+    text('LOST', lerp(SV.x - 110, PH.x + 90, .5), 960, { size: 40, color: C.red, alpha: fade(t, 16.85, .2) * (t < 23 ? 1 : .35) });
+  }
+  // thought bubble
+  if (t > 20.6 && t < 23.0) {
+    const k = pop(t, 20.75, .35);
+    scaled(PH.x + 40, 560, k, () => { box(PH.x + 40, 560, 330, 80, C.ink, { label: '"nothing happened?"', size: 30, font: 'InterB', glow: 6, textColor: C.ink }); });
+  }
+  // step2 retry
+  devTag('retry + exponential backoff', 540, 1080, fade(t, 22.4, .3) * (t < 23.3 ? 1 : 0), C.cyan);
+  // request 2
+  arrow(PH.x + 90, 760, SV.x - 110, 760, eInOut(p(t, 23.3, 1.0)), C.orange, { t, label: 'PAY $50 (again)', labelDy: 36 });
+  redQ(SV.x - 40, 470, p(t, 25.0, .3) * (t < 25.6 ? 1 : 0), t, 110);
+  badge('CHARGED $50', SV.x, 620, p(t, 25.7, .4), C.red, 28);
+  if (t > 26.3) {
+    const k = p(t, 26.36, 1.3);
+    const v = k < .5 ? 50 : 100;
+    scaled(540, 1035, pop(t, 26.36, .3) * (1 + (v === 100 ? .06 * Math.sin(t * 14) : 0)), () => {
+      text('TOTAL: $' + v, 540, 1035, { size: 72, font: 'InterX', color: v === 100 ? C.red : C.ink, glow: v === 100 ? 26 : 0 });
+    });
+  }
+  stamp('FOR ONE ORDER', 560, 590, p(t, 28.88, .3), C.red, { size: 54, rot: -6 });
+}, { titleFn: payTitle });
+fx(10.48, { sfx: 'pop', gain: .6 }); fx(10.7, { sfx: 'pop', gain: .6 }); fx(11.5, { sfx: 'pop', gain: .6 });
+fx(11.08, { sfx: 'whoosh' }); fx(13.1, { sfx: 'cash' }); fx(15.04, { sfx: 'boom', shake: 18, flash: C.red });
+fx(16.16, { sfx: 'whoosh', gain: .7 }); fx(16.8, { sfx: 'glitch', shake: 10 }); fx(18.1, { sfx: 'whoosh', gain: .5 });
+fx(19.2, { sfx: 'tick' }); fx(20.75, { sfx: 'pop', gain: .6 }); fx(22.3, { sfx: 'pop' }); fx(23.3, { sfx: 'whoosh' });
+fx(25.0, { sfx: 'glitch', gain: .7 }); fx(25.7, { sfx: 'cash' }); fx(26.36, { sfx: 'tick' }); fx(27.0, { sfx: 'alarm', shake: 12, flash: C.red });
+fx(28.88, { sfx: 'boom', shake: 14 });
+
+// ---- S6-S7 idempotency 29.92 - 54.2
+const KEYSTR = '8f3a2c91-d4e7-4b2a';
+function hexScramble(t, t0, t1, final) {
+  if (t >= t1) return final;
+  const chars = '0123456789abcdef';
+  return final.split('').map((ch, i) => ch === '-' ? '-' : (t > lerp(t0, t1, i / final.length) ? ch : chars[Math.floor(rnd(i * 7 + Math.floor(t * 30)) * 16)])).join('');
+}
+function keyTag(x, y, s, a, short) {
+  alpha(a, () => scaled(x, y, s, () => {
+    const str = short ? '🔑 8f3a2c' : '';
+    const w = 150; rr(x - w / 2, y - 22, w, 44, 10); X.fillStyle = C.yellow; glow(C.yellow, 14); X.fill(); noGlow();
+    text('KEY 8f3a2c', x, y + 2, { size: 22, font: 'Mono', color: '#0b0d12' });
+  }));
+}
+scene(29.92, 54.2, null, (t) => {
+  // phone + server persist
+  phone(PH.x, PH.y, 1, C.cyan, payScreen(t, { state: t > 52.5 ? 'done' : 'pay', wifi: false }));
+  server(SV.x, SV.y, 1, C.purple, t, 'PAYMENT SERVER');
+  // sparkle "one tiny thing"
+  if (t < 32.4) { const k = pop(t, 31.0, .4); scaled(540, 600, k, () => text('ONE TINY THING', 540, 600, { size: 64, color: C.yellow, glow: 20 })); }
+  // key generation
+  if (t > 32.4 && t < 40.0) {
+    const k = pop(t, 32.5, .4);
+    scaled(PH.x + 120, 1010, k, () => {
+      box(PH.x + 120, 1010, 520, 92, C.yellow, { glow: 16 });
+      text('Idempotency-Key:', PH.x - 120, 990, { size: 22, font: 'Mono', color: C.yellow, align: 'left' });
+      text(hexScramble(t, 33.2, 35.4, KEYSTR) + '…', PH.x - 120, 1026, { size: 30, font: 'Mono', color: C.ink, align: 'left' });
+    });
+    devTag('UUID v4 · made on the phone', 540, 1090, fade(t, 35.4, .3), C.yellow);
+  }
+  // three retries with same key
+  [37.0, 37.6, 38.2].forEach((t0, i) => {
+    const k = eInOut(p(t, t0, .8));
+    if (k > 0 && t < 40.0) {
+      const y = 650 + i * 70;
+      arrow(PH.x + 90, y, SV.x - 110, y, k, C.orange, { t, dash: [14, 10] });
+      keyTag(lerp(PH.x + 160, SV.x - 180, k), y - 30, .8, 1);
+    }
+  });
+  if (t > 38.4 && t < 40.0) stamp('SAME ID', 560, 560, p(t, 38.45, .3), C.yellow, { size: 56, rot: -6 });
+  // big banner
+  if (t >= 40.0 && t < 45.72) {
+    const k = pop(t, 40.0, .4);
+    alpha(1, () => { X.fillStyle = 'rgba(11,13,18,.97)'; X.fillRect(0, 440, W, 720); });
+    scaled(540, 640, k, () => {
+      text('IDEMPOTENCY', 540, 600, { size: 110, color: C.yellow, glow: 30 });
+      text('KEY', 540, 720, { size: 110, color: C.yellow, glow: 30 });
+    });
+    if (t > 42.3) {
+      const k2 = pop(t, 43.3, .4);
+      scaled(540, 900, k2, () => {
+        text('PAY × 2', 330, 900, { size: 62, font: 'InterX', color: C.ink });
+        text('=', 540, 900, { size: 70, font: 'InterX', color: C.yellow });
+        text('PAY × 1', 750, 900, { size: 62, font: 'InterX', color: C.green, glow: 16 });
+      });
+      devTag('f(f(x)) = f(x)', 540, 1050, fade(t, 44.0, .3), C.yellow);
+    }
+  }
+  // ledger
+  if (t >= 45.72) {
+    const k = pop(t, 45.8, .4);
+    scaled(540, 560, k, () => {
+      box(540, 560, 860, 170, C.purple, { glow: 14, r: 14 });
+      text('idempotency_key', 140, 510, { size: 24, font: 'Mono', color: C.purple, align: 'left' });
+      text('result', 600, 510, { size: 24, font: 'Mono', color: C.purple, align: 'left' });
+      X.fillStyle = C.purple; X.globalAlpha = .5; X.fillRect(130, 530, 820, 2); X.globalAlpha = 1;
+      const typed = clamp((t - 46.7) / 1.4);
+      const row1 = '8f3a2c…', row2 = '200 OK · ch_123';
+      const hl = t > 49.2 && t < 52.6;
+      if (hl) { rr(124, 548, 832, 56, 8); X.fillStyle = 'rgba(255,210,63,.18)'; X.fill(); }
+      text(row1.slice(0, Math.ceil(row1.length * typed)), 140, 576, { size: 30, font: 'Mono', color: C.ink, align: 'left' });
+      text(row2.slice(0, Math.ceil(row2.length * clamp((t - 47.4) / 1.0))), 600, 576, { size: 30, font: 'Mono', color: C.green, align: 'left' });
+    });
+    // retry arrives
+    const k2 = eInOut(p(t, 48.5, .7));
+    if (k2 > 0) { arrow(PH.x + 90, 740, SV.x - 110, 740, k2, C.orange, { t }); keyTag(lerp(PH.x + 160, SV.x - 180, k2), 710, .8, 1); }
+    badge('NO NEW CHARGE', 540, 1010, p(t, 50.0, .35), C.green, 34);
+    const k3 = eInOut(p(t, 51.0, 1.0));
+    arrow(SV.x - 110, 880, PH.x + 90, 880, k3, C.green, { t, label: 'same answer: 200 OK', labelDy: 40 });
+  }
+}, {
+  titleFn: t => t < 40 ? T(['ONE ', ['TINY', C.yellow]], ['THING']) : t < 45.72 ? T([['STEP 3:', C.yellow]], ['THE KEY']) : T(['THE SERVER'], [['REMEMBERS', C.purple]])
+});
+fx(29.92, { sfx: 'whoosh' }); fx(31.0, { sfx: 'sparkle' }); fx(32.5, { sfx: 'pop' }); fx(33.2, { sfx: 'type', gain: .8 }); fx(35.4, { sfx: 'ding', gain: .7 });
+fx(37.0, { sfx: 'whoosh', gain: .5 }); fx(37.6, { sfx: 'whoosh', gain: .5 }); fx(38.2, { sfx: 'whoosh', gain: .5 }); fx(38.45, { sfx: 'boom', gain: .6, shake: 8 });
+fx(40.0, { sfx: 'boom', shake: 12, flash: C.yellow }); fx(43.3, { sfx: 'pop' }); fx(45.8, { sfx: 'whoosh' }); fx(46.7, { sfx: 'type' });
+fx(48.5, { sfx: 'whoosh', gain: .6 }); fx(49.2, { sfx: 'tick' }); fx(50.0, { sfx: 'ding' }); fx(51.0, { sfx: 'whoosh', gain: .6 }); fx(52.5, { sfx: 'ding', gain: .8 });
+
+// ---- S8 trap 54.2 - 63.3
+function raceScene(t, tStart, opts) {
+  phone(160, 700, .72, C.cyan, payScreen(t, { state: 'retry', wifi: false }));
+  phone(160, 930, .72, C.cyan, payScreen(t, { state: 'retry', wifi: false }));
+  server(SV.x + 20, 810, .9, C.purple, t, null);
+  const k = eInOut(p(t, tStart, opts.dur));
+  arrow(230, 700, SV.x - 80, 760, k, C.orange, { t, label: 'A · key 8f3a2c', labelDy: -30, labelSize: 24 });
+  arrow(230, 930, SV.x - 80, 860, k, C.cyan, { t, label: 'B · key 8f3a2c', labelDy: 44, labelSize: 24 });
+}
+scene(54.2, 63.3, T([['STEP 4: ', C.purple], 'THE'], [['RACE', C.red]]), (t) => {
+  if (t < 57.0) {
+    const k = pop(t, 54.4, .4);
+    scaled(540, 720, k, () => {
+      text('THE TRAP', 540, 700, { size: 130, color: C.red, glow: 34 });
+      text('most tutorials skip', 540, 830, { size: 44, font: 'InterB', color: C.ink, alpha: fade(t, 55.5, .3) });
+    });
+    return;
+  }
+  raceScene(t, 57.0, { dur: 2.2 });
+  if (t > 58.6) { const ms = t < 59.2 ? '0.4' : '0.4'; text(`A: t+${ms}ms   B: t+${ms}ms`, 540, 545, { size: 30, font: 'Mono', color: C.yellow, alpha: fade(t, 58.6, .2) }); }
+  stamp('SAME MS', 540, 1035, p(t, 59.2, .3) * (t < 60.1 ? 1 : 0), C.yellow, { size: 50, rot: -4 });
+  if (t > 60.16) {
+    ['A', 'B'].forEach((n, i) => {
+      const y = 600 + i * 90;
+      badge(`${n}: lookup 8f3a2c → none`, 540, 1010 + i * 0, 0, C.dim, 1);
+    });
+    badge('A: key? → NOT FOUND', 540, 980, p(t, 60.56, .3), C.orange, 26);
+    badge('B: key? → NOT FOUND', 540, 1050, p(t, 60.9, .3), C.cyan, 26);
+  }
+  if (t > 62.24) {
+    badge('CHARGED $50', SV.x + 20, 590, p(t, 62.3, .3), C.red, 26);
+    badge('CHARGED $50', SV.x + 20, 650, p(t, 62.55, .3), C.red, 26);
+  }
+}, { musicDrop: [54.2, 57.0] });
+fx(54.24, { sfx: 'boom', shake: 22, flash: C.red, gain: 1.2 }); fx(55.5, { sfx: 'pop', gain: .5 });
+fx(57.0, { sfx: 'whoosh' }); fx(57.05, { sfx: 'whoosh', gain: .7 }); fx(59.2, { sfx: 'glitch' });
+fx(60.56, { sfx: 'tick' }); fx(60.9, { sfx: 'tick' }); fx(62.3, { sfx: 'alarm', shake: 14, flash: C.red });
+
+// ---- S9 fix 63.3 - 75.1
+scene(63.3, 75.1, T([['THE FIX:', C.green]], ['CLAIM THE ', ['KEY', C.yellow]]), (t) => {
+  // ledger with constraint
+  box(540, 545, 860, 120, C.purple, { glow: 12, r: 14 });
+  const kl = pop(t, 66.0, .35);
+  text('UNIQUE(idempotency_key)', 590, 545, { size: 34, font: 'Mono', color: C.purple, alpha: fade(t, 64.6, .3) });
+  scaled(170, 545, kl, () => lock(170, 545, .8, C.yellow));
+  if (t < 68.7) {
+    scaled(540, 800, pop(t, 66.2, .4), () => { text('ONE KEY.', 540, 760, { size: 96, color: C.yellow, glow: 24 }); text('ONE ROW.', 540, 870, { size: 96, color: C.ink }); });
+    devTag('INSERT key FIRST, then charge', 540, 1060, fade(t, 64.96, .3), C.green);
+    return;
+  }
+  raceScene(t, 68.72, { dur: .7 });
+  // A wins, B waits
+  if (t > 69.36) {
+    badge('A: INSERTED ✓ → charge once', 540, 990, p(t, 69.36, .3), C.green, 26);
+    const bt = t > 71.7 ? 'B: same answer · 200 OK' : 'B: key taken → WAIT';
+    badge(bt, 540, 1060, p(t, 70.2, .3), t > 71.7 ? C.green : C.orange, 26);
+    if (t > 70.2 && t < 71.7) hourglass(160, 1060, .7, C.orange, t);
+  }
+  if (t > 72.5) {
+    alpha(.88, () => { X.fillStyle = 'rgba(11,13,18,.9)'; X.fillRect(0, 620, W, 520); });
+    const k = pop(t, 72.6, .35);
+    scaled(540, 760, k, () => box(540, 760, 700, 120, C.orange, { label: 'key 8f3a2c · amount $80', size: 34, font: 'Mono', glow: 14 }));
+    stamp('REJECTED', 540, 930, p(t, 74.08, .3), C.red, { size: 84, rot: -8 });
+    devTag('same key + different body → error', 540, 1070, fade(t, 74.3, .3), C.red);
+  }
+});
+fx(63.3, { sfx: 'whoosh' }); fx(64.6, { sfx: 'type', gain: .7 }); fx(66.0, { sfx: 'boom', shake: 14, flash: C.yellow });
+fx(68.72, { sfx: 'whoosh' }); fx(69.36, { sfx: 'ding' }); fx(70.2, { sfx: 'tick' }); fx(71.7, { sfx: 'ding', gain: .8 });
+fx(72.6, { sfx: 'pop' }); fx(74.08, { sfx: 'buzz', shake: 16, flash: C.red });
+
+// ---- S10 stripe 75.1 - 79.6
+scene(75.1, 79.6, T(['IN THE ', ['REAL', C.blue]], [['WORLD', C.blue]]), (t) => {
+  const k = pop(t, 75.15, .4);
+  scaled(540, 760, k, () => {
+    box(540, 760, 900, 380, C.blue, { glow: 16, r: 20 });
+    text('Stripe API', 140, 625, { size: 40, font: 'InterX', color: C.blue, align: 'left' });
+    const lines = [['POST', C.green, ' /v1/payment_intents'], ['Idempotency-Key:', C.yellow, ' 8f3a2c91…'], ['amount:', C.purple, ' 5000']];
+    lines.forEach(([a, col, b], i) => {
+      const y = 715 + i * 62; const tk = fade(t, 75.9 + i * .5, .2);
+      text(a, 140, y, { size: 32, font: 'Mono', color: col, align: 'left', alpha: tk });
+      text(b, 140 + measure(a, 32, 'Mono'), y, { size: 32, font: 'Mono', color: C.ink, align: 'left', alpha: tk });
+    });
+  });
+  badge('KEYS KEPT ≥ 24 HOURS', 540, 1030, p(t, 78.5, .35), C.blue, 36);
+});
+fx(75.1, { sfx: 'whoosh' }); fx(75.9, { sfx: 'type', gain: .6 }); fx(78.5, { sfx: 'ding' });
+
+// ---- S11 myth 79.6 - 85.9
+scene(79.6, 85.9, T([['MYTH:', C.red]], ['GREY OUT THE BUTTON']), (t) => {
+  if (t < 82.3) {
+    const k = pop(t, 80.0, .35);
+    scaled(540, 760, k, () => {
+      rr(290, 680, 500, 160, 30); X.fillStyle = '#2a2e38'; X.fill(); X.lineWidth = 4; X.strokeStyle = '#4a4f5c'; X.stroke();
+      text('PAY', 540, 765, { size: 80, font: 'InterX', color: '#5d6270' });
+    });
+    if (t > 81.12) { cross(540, 760, pop(t, 81.12, .3) * 3.2, C.red); stamp('NOT THE FIX', 540, 1010, p(t, 81.3, .3), C.red, { size: 60, rot: -5 }); }
+    return;
+  }
+  // danger is lost reply
+  phone(PH.x, PH.y, 1, C.cyan, payScreen(t, { state: 'spin', wifi: true }));
+  server(SV.x, SV.y, 1, C.purple, t, null);
+  text('2nd TAP', 540, 600, { size: 50, color: C.dim, alpha: fade(t, 82.44, .2) });
+  if (t > 83.3) X.save(), glow(C.red, 10), X.strokeStyle = C.red, X.lineWidth = 6, X.beginPath(), X.moveTo(440, 600), X.lineTo(640, 600), X.stroke(), X.restore();
+  const rp = p(t, 84.3, .6);
+  arrow(SV.x - 110, 830, PH.x + 90, 830, rp, C.orange, { t, breakAt: .5 });
+  if (t > 84.64) { cross(550, 830, pop(t, 84.64, .3) * .9, C.red); stamp('THE LOST REPLY', 540, 1010, p(t, 84.7, .3), C.orange, { size: 62, rot: -4 }); }
+});
+fx(79.6, { sfx: 'whoosh' }); fx(80.0, { sfx: 'pop' }); fx(81.12, { sfx: 'buzz', shake: 14 }); fx(82.44, { sfx: 'whoosh', gain: .5 }); fx(83.3, { sfx: 'tick' });
+fx(84.64, { sfx: 'boom', shake: 12, flash: C.orange });
+
+// ---- S12 verdict 85.9 - 96.7
+scene(85.9, 96.7, T(['THE ', ['VERDICT', C.green]]), (t) => {
+  const k1 = pop(t, 85.95, .4), k2 = pop(t, 89.97, .4);
+  scaled(540, 600, k1, () => {
+    box(540, 600, 900, 190, C.cyan, { glow: 16 });
+    text('BUILDERS', 140, 548, { size: 40, color: C.cyan, align: 'left' });
+    text('Touches money? → idempotency key.', 140, 612, { size: 36, font: 'InterB', color: C.ink, align: 'left' });
+    text('Always.', 140, 662, { size: 36, font: 'InterX', color: C.yellow, align: 'left' });
+  });
+  scaled(540, 830, k2, () => {
+    box(540, 830, 900, 190, C.orange, { glow: 16 });
+    text('EVERYONE', 140, 778, { size: 40, color: C.orange, align: 'left' });
+    text('App spinning? Check your history', 140, 842, { size: 36, font: 'InterB', color: C.ink, align: 'left' });
+    text('BEFORE you tap again.', 140, 892, { size: 36, font: 'InterX', color: C.yellow, align: 'left' });
+  });
+  if (t > 94.3) {
+    alpha(1, () => { X.fillStyle = 'rgba(11,13,18,.97)'; X.fillRect(0, 440, W, 720); });
+    const k = pop(t, 94.32, .4);
+    scaled(540, 690, k, () => {
+      text('EVER BEEN', 540, 640, { size: 96, color: C.ink });
+      text('CHARGED TWICE?', 540, 750, { size: 96, color: C.orange, glow: 22 });
+    });
+    badge('YES', 380, 950, p(t, 95.68, .3), C.green, 60);
+    badge('NO', 700, 950, p(t, 96.08, .3), C.red, 60);
+  }
+});
+fx(85.95, { sfx: 'pop' }); fx(89.97, { sfx: 'pop' }); fx(94.32, { sfx: 'boom', shake: 10, gain: .8 }); fx(95.68, { sfx: 'pop' }); fx(96.08, { sfx: 'pop' });
+
+// ---- End: back to cover for loop
+scene(96.7, DURATION + 1, coverTitle, (t) => drawCover(t, 0, true));
+fx(96.7, { sfx: 'whoosh', gain: .8 });
+
+// ======================= RENDER =======================
+function sceneAt(t) { for (let i = scenes.length - 1; i >= 0; i--) if (t >= scenes[i].t0) return i; return 0; }
+
+function drawScene(sc, t) {
+  const title = sc.titleFn ? sc.titleFn(t) : sc.title;
+  return title;
+}
+
+let lastTitleKey = '', titleChangeT = 0;
+function titleKey(lines) { return lines ? lines.map(l => l.segs.map(s => s[0]).join('')).join('|') : ''; }
+
+function render(t, tc) {
+  if (tc === undefined) tc = t;
+  X.save();
+  // camera shake
+  let sx = 0, sy = 0;
+  for (const [t0, amp] of SHAKES) { const d = t - t0; if (d >= 0 && d < .35) { const k = 1 - d / .35; sx += (rnd(t * 91 + t0) - .5) * amp * 2 * k; sy += (rnd(t * 37 + t0) - .5) * amp * 2 * k; } }
+  drawBg(t);
+  X.translate(sx, sy);
+  drawHeader(t);
+
+  const i = sceneAt(t); const sc = scenes[i];
+  const lt = t - sc.t0;
+  const title = sc.titleFn ? sc.titleFn(t) : sc.title;
+  // title transition: find when this title began
+  const key = titleKey(title);
+  if (key !== lastTitleKey) { lastTitleKey = key; titleChangeT = t; }
+  const tk = (t < .05) ? 1 : pop(t, titleChangeT, .35);
+  drawTitle(title, clamp(tk * 2), .85 + .15 * tk);
+
+  // stage with scene enter transition
+  const enter = sc.t0 === 0 ? 1 : eOut(p(t, sc.t0, .22));
+  X.save(); X.globalAlpha = enter; X.translate((1 - enter) * 80, 0);
+  sc.draw(t, lt);
+  X.restore();
+
+  drawCaptions(tc, scenes.filter(s => s.noCaps).map(s => [s.t0, s.t1]), t);
+  drawSteps(t);
+  X.restore();
+
+  // flash
+  for (const [t0, col] of FLASHES) { const d = t - t0; if (d >= 0 && d < .25) { X.save(); X.globalAlpha = .35 * (1 - d / .25); X.fillStyle = col; X.fillRect(0, 0, W, H); X.restore(); } }
+}
+
+window.render = render; window.SFX = SFX; window.DURATION = DURATION;
+window.MUSIC_DROPS = scenes.filter(s => s.musicDrop).map(s => s.musicDrop);
+window.ready = document.fonts.load('40px Marker').then(() => document.fonts.load('40px InterX')).then(() => document.fonts.load('40px InterB')).then(() => document.fonts.load('40px Mono')).then(() => document.fonts.ready).then(() => { render(0); return true; });
+</script>
+</body></html>

@@ -21,8 +21,10 @@ episode({
   bodyStart: 'sara signs up',
   cover: T(['WHY WON\'T IT'], ['SEND MY ', ['PASSWORD', C.green], '?']),
   intro: {
-    ask: 'have you ever asked', nobody: 'nobody asks this', find: 'lets find out',
-    question: [['WHY NOT JUST', C.ink], ['SEND IT BACK?', C.green, 100], ['(it knows who you are)', C.yellow, 48]],
+    ask: 'so why wont it', nobody: 'nobody asks this', find: 'the real answer',
+    cmd: ['$ ask --everyone \\', '  "why not send my old password?"'],
+    stamp: 'NOBODY ASKS THIS', run: './real_answer.sh',
+    question: [['WHY NOT JUST', C.ink], ['SEND IT BACK?', C.green, 100]],
   },
   introArt: (t) => {
     phone(540, 790, 1.6, C.green, () => {

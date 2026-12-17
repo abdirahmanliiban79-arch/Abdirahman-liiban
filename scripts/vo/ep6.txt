@@ -1,4 +1,4 @@
-Your phone unlocks the moment it sees your face. You do it dozens of times a day. But have you ever asked yourself why a photo of your face doesn't unlock it? Almost nobody does. So let's find out.
+Hold a photo of your face up to your iPhone. Nothing happens. Same eyes. Same nose. Same smile. So what is your phone actually checking? Almost nobody stops to wonder. Here's what it sees that you don't.
 
 Yuki picks up her iPhone, and it unlocks instantly. Because it isn't just looking at her face. It's measuring it.
 

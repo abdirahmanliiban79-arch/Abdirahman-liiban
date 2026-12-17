@@ -1,4 +1,4 @@
-You tap pay, and the app just spins. You've been there. But have you ever asked yourself what really happens if you tap again? Do you pay twice? Most people never think about it. Developers think about it a lot. So let's find out.
+You tap pay, and the app just spins. You've been there. But have you ever asked yourself what really happens if you tap again? Do you pay twice? Most people never think about it. Developers think about it a lot.
 
 You hit pay. Your internet cuts out. The app just spins. Do you press it again?
 

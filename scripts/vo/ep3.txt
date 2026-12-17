@@ -1,4 +1,4 @@
-You've clicked "forgot password" more times than you can count. And every time, the app makes you create a new one. But have you ever asked yourself why it doesn't just tell you your old password? It clearly knows who you are. Nobody asks this. So let's find out.
+You forgot your password. Again. The app knows your email, your name, your whole account. So why won't it just send you the old password back? It feels like such a simple question. Nobody asks this. And the real answer will change how much you trust some apps.
 
 Sara signs up for an app with the password "sunflower22".
 

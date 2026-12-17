@@ -516,3 +516,230 @@ THEMES.blueprint = {
     X.fillStyle = g; X.fillRect(0, y - 80, W, 80); X.restore();
   },
 };
+
+// ======================= INTROS: every style opens its own way =======================
+// Each gets (t, EP.intro, beats) with beats.ask / .nobody / .find / .end. Phase A (the everyday moment) is shared.
+const typed = (s, t, t0, cps = 30) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps)));
+const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?#';
+
+// ---- CHAT: the question arrives as a message, it gets left on "seen", then DevTraps starts typing
+function typingBubble(x, y, t, who) {
+  const h = who ? 118 : 80;
+  rr(x, y, 170, h, 26); X.fillStyle = '#202c33'; X.fill();
+  if (who) text(who, x + 26, y + 30, { size: 26, font: 'InterB', color: C.cyan, align: 'left' });
+  for (let i = 0; i < 3; i++) {
+    X.beginPath(); X.arc(x + 52 + i * 33, y + h - 40 + Math.sin(t * 9 - i * .9) * 6, 9, 0, 7);
+    X.fillStyle = '#8696a0'; X.fill();
+  }
+}
+THEMES.chat.intro = function (t, I, ph) {
+  alpha(.07, () => scaled(540, 800, .7, () => EP.introArt(t)));
+  const chip = (s, y, a, col, bg, size) => alpha(a, () => {
+    const w = measure(s, size, 'InterX') + 56; rr(540 - w / 2, y - size * .95, w, size * 1.9, size * .5);
+    X.fillStyle = bg; X.fill(); text(s, 540, y + 2, { size, font: 'InterX', color: col });
+  });
+  chip('TODAY', 482, fade(t, ph.ask, .3), '#8696a0', '#182229', 26);
+  const tq = ph.ask + .45, x0 = 70, y0 = 545;
+  if (t < tq) { typingBubble(x0, y0, t, I.from); return; }
+  const ls = I.question.map(([s, col, size]) => ({ s, col: col || C.ink, size: (size || 86) * .62 }));
+  const bw = Math.min(900, Math.max(...ls.map(l => measure(l.s, l.size))) + 80);
+  const bh = 70 + ls.reduce((a, l) => a + l.size * 1.22, 0) + 46;
+  const k = eBack(p(t, tq, .35));
+  scaled(x0, y0, k, () => {
+    rr(x0, y0, bw, bh, 26); X.fillStyle = '#202c33'; X.fill();
+    X.beginPath(); X.moveTo(x0 + 24, y0); X.lineTo(x0 - 20, y0); X.lineTo(x0 + 4, y0 + 30); X.fill();
+    text(I.from, x0 + 30, y0 + 36, { size: 28, font: 'InterB', color: '#ff8fab', align: 'left' });
+    let y = y0 + 70;
+    ls.forEach((l, i) => {
+      y += l.size * .61;
+      text(l.s, x0 + 30, y, { size: l.size, color: l.col, align: 'left', alpha: fade(t, tq + i * .35, .2) });
+      y += l.size * .61;
+    });
+    text(I.time || '2:14 AM', x0 + bw - 24, y0 + bh - 24, { size: 22, font: 'InterB', color: '#8696a0', align: 'right' });
+  });
+  if (t >= ph.nobody) {
+    const yb = y0 + bh;
+    text('Seen by 0 people', x0 + 10, yb + 34, { size: 26, font: 'InterB', color: '#8696a0', align: 'left', alpha: fade(t, ph.nobody, .2) });
+    scaled(540, yb + 120, pop(t, ph.nobody + .05, .4), () => chip(I.stamp, yb + 120, 1, '#ffd279', '#2a2410', 44));
+    if (t >= ph.nobody + .75) scaled(x0, yb + 200, pop(t, ph.nobody + .75, .35), () => typingBubble(x0, yb + 200, t, 'DevTraps'));
+  }
+};
+THEMES.chat.introFx = function (ph, I) {
+  fx(ph.ask, { sfx: 'tap', gain: .5 }); fx(ph.ask + .45, { sfx: 'pop2' });
+  I.question.forEach((_, i) => i && fx(ph.ask + .45 + i * .35, { sfx: 'pop', gain: .45 }));
+  fx(ph.nobody, { sfx: 'thud', shake: 6, gain: .8 }); fx(ph.nobody + .75, { sfx: 'type', gain: .4 });
+};
+
+// ---- CINEMA: a black title card asks the question, a hard cut answers it, a film leader counts us in
+THEMES.cinema.intro = function (t, I, ph) {
+  X.fillStyle = '#000'; X.fillRect(0, 430, W, 720);
+  X.fillStyle = '#e50914'; X.fillRect(0, 430, W, 3); X.fillRect(0, 1147, W, 3);
+  if (t < ph.nobody) {
+    const a = fade(t, ph.ask, .3), lw = 220 * eOut(p(t, ph.ask, .6));
+    alpha(a, () => {
+      text('THE QUESTION', 540, 540, { size: 30, font: 'InterX', color: '#e50914', spacing: 14 });
+      X.fillStyle = '#e50914'; X.fillRect(310 - lw, 538, lw, 3); X.fillRect(770, 538, lw, 3);
+    });
+    I.question.forEach(([s, col, size], i) => {
+      const k = eInOut(p(t, ph.ask + .4 + i * .38, .45)), fs = (size || 92) * 1.15, y = 670 + i * 130;
+      X.save(); X.beginPath(); X.rect(0, y - fs, W * k, fs * 2); X.clip();
+      text(s, 540, y, { size: fs, color: col || C.ink });
+      X.restore();
+    });
+    return;
+  }
+  const tr = lerp(44, 6, eOut(p(t, ph.nobody, .9)));
+  text(I.card[0], 540, 610, { size: 120, color: C.ink, spacing: tr, alpha: fade(t, ph.nobody, .15) });
+  text(I.card[1], 540, 770, { size: 170, color: '#e50914', spacing: tr, alpha: fade(t, ph.nobody + .2, .15) });
+  const bw = 600 * eOut(p(t, ph.nobody + .35, .4));
+  X.fillStyle = '#e50914'; X.fillRect(540 - bw / 2, 880, bw, 8);
+  // film leader countdown into chapter one
+  const l0 = Math.min(ph.find, ph.end - 1.2);
+  if (t >= l0) {
+    const seg = (ph.end - l0) / 3, i = Math.min(2, Math.floor((t - l0) / seg)), f = ((t - l0) - i * seg) / seg;
+    const cx = 540, cy = 1015, r = 92;
+    alpha(fade(t, l0, .15), () => {
+      X.save(); X.strokeStyle = '#bfb8ae'; X.lineWidth = 3;
+      X.beginPath(); X.arc(cx, cy, r, 0, 7); X.stroke(); X.beginPath(); X.arc(cx, cy, r - 16, 0, 7); X.stroke();
+      X.beginPath(); X.moveTo(cx - r - 30, cy); X.lineTo(cx + r + 30, cy); X.moveTo(cx, cy - r - 20); X.lineTo(cx, cy + r + 20); X.stroke();
+      X.beginPath(); X.moveTo(cx, cy); X.arc(cx, cy, r - 16, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); X.closePath();
+      X.fillStyle = 'rgba(229,9,20,.35)'; X.fill(); X.restore();
+      text(String(3 - i), cx, cy + 6, { size: 120, color: C.ink });
+      text('CHAPTER ONE', cx + r + 60, cy - 60, { size: 26, font: 'InterX', color: C.dim, align: 'left', spacing: 6 });
+    });
+  }
+};
+THEMES.cinema.introFx = function (ph, I) {
+  fx(ph.ask, { sfx: 'riser', gain: .8 });
+  I.question.forEach((_, i) => fx(ph.ask + .4 + i * .38, { sfx: 'tick', gain: .5 }));
+  fx(ph.nobody, { sfx: 'boom', shake: 9, gain: .9 });
+  const l0 = Math.min(ph.find, ph.end - 1.2), seg = (ph.end - l0) / 3;
+  for (let i = 0; i < 3; i++) fx(l0 + i * seg, { sfx: 'tick', gain: .6 });
+};
+
+// ---- TERMINAL: we literally run the question, get zero results, then launch the answer script
+THEMES.terminal.intro = function (t, I, ph) {
+  const x0 = 70, top = 470, lh = 62, size = 40;
+  rr(55, top - 10, 970, 680, 14); X.fillStyle = '#010603'; X.fill(); X.lineWidth = 2; X.strokeStyle = C.grey; X.stroke();
+  const out = []; let tt = ph.ask;
+  I.cmd.forEach((s, i) => { out.push({ s: typed(s, t, tt, 34), col: i ? C.yellow : C.green }); tt += s.length / 34 + .05; });
+  const searchT = tt + .1;
+  if (t >= searchT) {
+    const sp = '|/-\\'[Math.floor(t * 12) % 4];
+    out.push({ s: t < ph.nobody ? `searching 8,000,000,000 humans… ${sp}` : 'searching 8,000,000,000 humans… done', col: C.dim });
+  }
+  if (t >= ph.nobody) out.push({ s: 'results: 0', col: C.red });
+  if (t >= ph.find) {
+    out.push({ s: '', col: C.ink });
+    out.push({ s: typed('$ ' + I.run, t, ph.find, 30), col: C.green });
+    const pt = ph.find + (I.run.length + 2) / 30 + .15;
+    if (t >= pt) {
+      const f = clamp((t - pt) / Math.max(.4, ph.end - pt - .1)), n = 20, on = Math.round(f * n);
+      out.push({ s: `[${'#'.repeat(on)}${'.'.repeat(n - on)}] ${Math.round(f * 100)}%`, col: C.cyan });
+    }
+  }
+  out.forEach((l, i) => text(l.s, x0, top + 40 + i * lh, { size, color: l.col, align: 'left' }));
+  const last = out[out.length - 1];
+  if (Math.floor(t * 2.5) % 2 === 0 && last) X.fillStyle = C.green, X.fillRect(x0 + measure(last.s, size) + 6, top + 40 + (out.length - 1) * lh - 22, 22, 44);
+  if (t >= ph.nobody) {
+    const k = pop(t, ph.nobody + .15, .3), jit = t < ph.nobody + .5 ? (rnd(Math.floor(t * 30)) - .5) * 16 : 0;
+    const s = `[ WARN ] ${I.stamp}`, fs = 58, w = measure(s, fs) + 50, y = top + 40 + (I.cmd.length + 2) * lh + 40;
+    if (t < ph.find) scaled(540, y, k, () => {
+      X.fillStyle = C.red; X.fillRect(540 - w / 2 + jit, y - 40, w, 80);
+      text(s, 540 + jit, y + 2, { size: fs, color: '#010603' });
+    });
+  }
+};
+THEMES.terminal.introFx = function (ph, I) {
+  let tt = ph.ask; const total = I.cmd.reduce((a, s) => a + s.length / 34 + .05, 0);
+  for (let k = 0; k < total; k += .16) fx(tt + k, { sfx: 'type', gain: .3 });
+  fx(ph.nobody, { sfx: 'buzz', gain: .7 }); fx(ph.nobody + .15, { sfx: 'glitch', shake: 7, gain: .6 });
+  if (ph.find < ph.end) for (let k = 0; k < (I.run.length + 2) / 30; k += .16) fx(ph.find + k, { sfx: 'type', gain: .3 });
+};
+
+// ---- TRAVEL: a split-flap departures board asks, a passport stamp answers, then boarding is called
+function flapRow(chars, x, y, t, t0, col, cell = 34) {
+  for (let j = 0; j < chars.length; j++) {
+    const ch = chars[j], settle = t0 + .25 + j * .035;
+    if (t < t0) return;
+    const shown = t >= settle ? ch : FLAP[Math.floor(rnd(Math.floor(t * 24) + j * 7) * FLAP.length)];
+    rr(x + j * cell, y - 28, cell - 4, 56, 5); X.fillStyle = '#2b2620'; X.fill();
+    text(shown === ' ' ? '' : shown, x + j * cell + (cell - 4) / 2, y + 2, { size: 36, font: 'Mono', color: col });
+    X.fillStyle = '#1f1b16'; X.fillRect(x + j * cell, y - 1, cell - 4, 2);
+  }
+}
+THEMES.travel.intro = function (t, I, ph) {
+  const bx = 60, by = 470, bw = 960, bh = 520;
+  alpha(fade(t, ph.ask, .25), () => {
+    rr(bx, by, bw, bh, 18); X.fillStyle = '#1f1b16'; X.fill();
+    text('DEPARTURES', bx + 40, by + 56, { size: 44, color: '#ffd43b', align: 'left' });
+    text('BOARD 01', bx + bw - 40, by + 56, { size: 26, font: 'Mono', color: '#8a7f6e', align: 'right' });
+    ['FLIGHT', 'QUESTION', 'STATUS'].forEach((s, i) => text(s, [bx + 40, bx + 230, bx + 790][i], by + 112, { size: 22, font: 'InterX', color: '#8a7f6e', align: 'left', spacing: 3 }));
+  });
+  const rows = I.board.map((r, i) => ({ r, t0: ph.ask + .3 + i * .7 }));
+  if (ph.find < ph.end) rows.push({ r: I.boarding, t0: ph.find, go: true });
+  rows.forEach(({ r, t0, go }, i) => {
+    const y = by + 180 + i * 100;
+    flapRow(r[0], bx + 40, y, t, t0, '#f3ead8', 32);
+    flapRow(r[1], bx + 230, y, t, t0 + .1, go ? '#8ce99a' : '#f3ead8', 32);
+    const status = go ? (Math.floor(t * 3) % 2 ? 'GO' : '  ') : (t >= ph.nobody ? '----' : r[2]);
+    flapRow(status, bx + 790, y, t, t0 + .2, go ? '#8ce99a' : '#ffd43b', 32);
+  });
+  if (t >= ph.nobody) {
+    const k = clamp(p(t, ph.nobody, .28)), sc = lerp(2.4, 1, eOut(k)), cx = 300, cy = 1000;
+    X.save(); X.globalAlpha = clamp(k * 3) * .92; X.translate(cx, cy); X.rotate(-.2); X.scale(sc, sc);
+    X.fillStyle = 'rgba(243,234,216,.88)'; X.beginPath(); X.arc(0, 0, 140, 0, 7); X.fill();
+    X.strokeStyle = C.red; X.lineWidth = 7; X.beginPath(); X.arc(0, 0, 145, 0, 7); X.stroke();
+    X.lineWidth = 3; X.beginPath(); X.arc(0, 0, 128, 0, 7); X.stroke();
+    I.stamp.forEach((s, i) => text(s, 0, (i - (I.stamp.length - 1) / 2) * 52, { size: [26, 58, 30][i] || 30, color: C.red }));
+    X.restore();
+  }
+};
+THEMES.travel.introFx = function (ph, I) {
+  I.board.forEach((_, i) => { for (let k = 0; k < .7; k += .07) fx(ph.ask + .3 + i * .7 + k, { sfx: 'tick', gain: .28 }); });
+  fx(ph.nobody, { sfx: 'thud', shake: 10, gain: .9 });
+  if (ph.find < ph.end) { for (let k = 0; k < .8; k += .07) fx(ph.find + k, { sfx: 'tick', gain: .28 }); fx(ph.find + .9, { sfx: 'ding', gain: .5 }); }
+};
+
+// ---- BLUEPRINT: a HUD query panel, a live "subjects who asked" counter falls to zero, then a depth scan boots
+function hudPanel(x, y, w, h, col, label) {
+  X.save(); X.beginPath();
+  const c = 22; X.moveTo(x + c, y); X.lineTo(x + w, y); X.lineTo(x + w, y + h - c); X.lineTo(x + w - c, y + h); X.lineTo(x, y + h); X.lineTo(x, y + c); X.closePath();
+  X.fillStyle = 'rgba(8,32,74,.92)'; X.fill(); X.lineWidth = 3; X.strokeStyle = col; X.stroke(); X.restore();
+  text(label, x + 30, y + 34, { size: 24, font: 'Mono', color: col, align: 'left' });
+}
+THEMES.blueprint.intro = function (t, I, ph) {
+  const scanning = t >= ph.find;
+  scaled(540, 650, eOut(p(t, ph.ask, .3)), () => {
+    hudPanel(90, 480, 900, 340, C.cyan, scanning ? 'SCAN_01 >  DEPTH MAP' : 'QUERY_01 >');
+    let tt = ph.ask + .3;
+    I.question.forEach(([s, col, size], i) => {
+      text(typed(s, t, tt, 26), 130, 580 + i * 82, { size: (size || 80) * .72, color: col || C.ink, align: 'left' });
+      tt += s.length / 26 + .1;
+    });
+    if (!scanning) {
+      if (Math.floor(t * 3) % 2) text('ANALYZING…', 950, 790, { size: 22, font: 'Mono', color: C.dim, align: 'right' });
+    } else {
+      const f = clamp((t - ph.find) / Math.max(.5, ph.end - ph.find - .1));
+      X.strokeStyle = C.cyan; X.lineWidth = 2; X.strokeRect(130, 772, 700, 26);
+      X.fillStyle = C.cyan; X.fillRect(134, 776, 692 * f, 18);
+      text(`${Math.round(f * 100)}%`, 950, 786, { size: 26, font: 'Mono', color: C.cyan, align: 'right' });
+      const sy = 480 + ((t - ph.find) * 600) % 340;
+      X.fillStyle = 'rgba(127,231,255,.25)'; X.fillRect(92, sy, 896, 4);
+    }
+  });
+  if (t >= ph.nobody) {
+    scaled(540, 985, eOut(p(t, ph.nobody, .25)), () => {
+      hudPanel(90, 865, 900, 240, C.red, 'SUBJECTS WHO ASKED');
+      const f = eOut(p(t, ph.nobody + .1, .8)), n = Math.round(8e9 * (1 - f));
+      text(n.toLocaleString('en-US'), 950, 970, { size: n ? 64 : 110, font: 'InterX', color: n ? C.ink : C.red, align: 'right', glow: n ? 0 : 24 });
+      text(I.stamp, 130, 1060, { size: 34, color: C.red, align: 'left', alpha: fade(t, ph.nobody + .9, .2) });
+    });
+  }
+};
+THEMES.blueprint.introFx = function (ph, I) {
+  fx(ph.ask, { sfx: 'sparkle', gain: .6 });
+  let tt = ph.ask + .3; I.question.forEach(([s]) => { for (let k = 0; k < s.length / 26; k += .2) fx(tt + k, { sfx: 'tick', gain: .25 }); tt += s.length / 26 + .1; });
+  fx(ph.nobody, { sfx: 'glitch', gain: .6 }); fx(ph.nobody + .9, { sfx: 'boom', shake: 8, gain: .7 });
+  if (ph.find < ph.end) fx(ph.find, { sfx: 'riser', gain: .7 });
+};

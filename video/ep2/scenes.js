@@ -45,7 +45,8 @@ episode({
   bodyStart: 'daniel opens netflix',
   cover: T(['HOW DOES NETFLIX'], ['START IN ', ['1 SECOND', NRED], '?']),
   intro: {
-    ask: 'have you ever asked', nobody: 'most people never', find: 'lets find out',
+    ask: 'have you ever asked', nobody: 'most people never',
+    card: ['MOST PEOPLE', 'NEVER DO.'],
     question: [['A 5 GB MOVIE', C.ink], ['IN 1 SECOND?', NRED, 104], ['(how?)', C.yellow, 54]],
   },
   introArt: (t) => {

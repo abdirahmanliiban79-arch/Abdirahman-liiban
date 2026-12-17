@@ -1,4 +1,4 @@
-You press play on Netflix, and it just starts. Every single time. But one movie can be several gigabytes. Have you ever asked yourself how it starts playing in about a second? Most people never do. So let's find out.
+You press play on Netflix, and it just starts. Every single time. But one movie can be several gigabytes. Have you ever asked yourself how it starts playing in about a second? Most people never do.
 
 Daniel opens Netflix and presses play on a movie. He thinks his TV is downloading one big video file. It isn't. It never was.
 

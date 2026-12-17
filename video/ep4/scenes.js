@@ -35,8 +35,11 @@ episode({
   bodyStart: 'hodan is on holiday',
   cover: T(['WHO SAID ', ['YES', C.green]], ['TO YOUR CARD?']),
   intro: {
-    ask: 'have you ever asked', nobody: 'most people never', find: 'lets find out',
-    question: [['WHO SAID YES', C.ink], ['IN 2 SECONDS?', C.orange, 96], ['(your bank is 5,000 km away)', C.cyan, 44]],
+    ask: 'so who actually said yes', nobody: 'most people never', find: 'let me take you',
+    board: [['DT404', 'WHO SAID YES?', '????'], ['DT405', 'DID MONEY MOVE?', '????']],
+    boarding: ['DT001', 'BEHIND COUNTER', 'GO'],
+    stamp: ['MOST PEOPLE', 'NEVER', 'ASK'],
+    question: [['WHO SAID YES', C.ink]],
   },
   introArt: (t) => {
     pos(620, 800, 1.3, () => { const ok = (t % 3) > 1.6; text(ok ? 'APPROVED' : '€4.00', 0, -78, { size: ok ? 22 : 30, font: 'InterX', color: ok ? '#2b8a3e' : '#1f1b16' }); });

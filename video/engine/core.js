@@ -220,40 +220,48 @@ function meter(cx, cy, w, v, color, label) {
 }
 
 // ---------- intro ----------
+// intro beats: ask (the question), nobody (nobody asks it), find (optional bridge into the story)
+function introTimes() {
+  const I = EP.intro; const ask = at(I.ask), nobody = at(I.nobody, ask);
+  const find = I.find ? at(I.find, nobody) : INTRO_END;
+  const extra = {}; Object.entries(I.at || {}).forEach(([k, ph]) => extra[k] = at(ph, ask));
+  return { ask, nobody, find, end: INTRO_END, ...extra };
+}
 function drawIntro(t) {
-  const I = EP.intro;
-  const tAsk = at(I.ask), tNobody = at(I.nobody, tAsk), tFind = at(I.find, tNobody);
-  // phase A: everyday moment
-  if (t < tAsk) {
+  const I = EP.intro, ph = introTimes();
+  // phase A: the everyday moment (each episode draws its own art)
+  if (t < ph.ask) {
     const k = t < .05 ? 1 : pop(t, 0, .35);
     scaled(540, 800, k, () => EP.introArt(t));
     if (t > .6) text(TH.everyDay || 'YOU DO THIS EVERY DAY', 540, 1075, { size: 46, font: 'InterX', color: C.dim, alpha: fade(t, .6, .3) });
     return;
   }
-  // phase B: the question nobody asks
-  if (t < tNobody) {
+  if (TH.intro) return TH.intro(t, I, ph);
+  // default (neon): question card, crowd + stamp, optional twist badge
+  if (t < ph.nobody) {
     alpha(.25, () => scaled(540, 800, .7, () => EP.introArt(t)));
     alpha(1, () => { X.fillStyle = TH.scrim || 'rgba(11,13,18,.75)'; X.fillRect(0, 440, W, 720); });
-    const k = pop(t, tAsk, .4);
-    scaled(540, 620, k, () => text('HAVE YOU EVER ASKED…', 540, 600, { size: 60, font: 'InterX', color: C.ink }));
+    const k = pop(t, ph.ask, .4);
+    scaled(540, 620, k, () => text(I.header || 'HAVE YOU EVER ASKED…', 540, 600, { size: 60, font: 'InterX', color: C.ink }));
     I.question.forEach((ln, i) => {
-      const kk = pop(t, tAsk + .5 + i * .45, .4);
+      const kk = pop(t, ph.ask + .5 + i * .45, .4);
       scaled(540, 740 + i * 110, kk, () => text(ln[0], 540, 740 + i * 110, { size: ln[2] || 92, color: ln[1] || C.ink, glow: ln[1] ? 24 : 0 }));
     });
     return;
   }
-  // phase C: nobody asks
-  if (t < tFind) {
-    crowd(540, 900, 7, t, tNobody);
-    stamp(I.stamp || 'NOBODY ASKS THIS', 540, 620, p(t, tNobody + .1, .3), C.red, { size: 76, rot: -6 });
-    return;
-  }
-  // phase D: let's find out
-  const k = pop(t, tFind, .4);
-  scaled(540, 760, k, () => {
-    text("LET'S FIND OUT", 540, 700, { size: 104, color: C.yellow, glow: 30 });
-    text('→', 540, 840, { size: 120, font: 'InterX', color: C.yellow });
+  const tw = ph.twist ?? 1e9;
+  alpha(1 - fade(t, tw, .3), () => {
+    crowd(540, 940, 7, t, ph.nobody);
+    stamp(I.stamp || 'NOBODY ASKS THIS', 540, 620, p(t, ph.nobody + .1, .3), C.red, { size: I.stampSize || 76, rot: -6 });
   });
+  if (t >= tw) {
+    const k = pop(t, tw, .4), j = t < tw + .25 ? (rnd(Math.floor(t * 40)) - .5) * 18 : 0;
+    scaled(540, 760, k, () => {
+      text(I.twist[0], 540 + j, 660, { size: 64, font: 'InterX', color: C.cyan, glow: 18 });
+      text(I.twist[1], 540 - j, 800, { size: 130, color: C.yellow, glow: 30 });
+    });
+    badge(I.twist[2] || '', 540, 960, I.twist[2] ? p(t, tw + .5, .3) : 0, C.orange, 34);
+  }
 }
 
 // ---------- render ----------
@@ -302,10 +310,14 @@ function bootEpisode() {
   EP.steps.forEach(s => { s.t = typeof s.at === 'number' ? s.at : at(s.at, INTRO_END - .5); fx(s.t, { sfx: 'ding', gain: .55 }); });
   if (EP.verdict) EP.verdictT = at(EP.verdict, INTRO_END);
   // intro sfx
-  const I = EP.intro; const tAsk = at(I.ask), tNobody = at(I.nobody, tAsk), tFind = at(I.find, tNobody);
-  fx(.05, { sfx: 'pop', gain: .7 }); fx(tAsk, { sfx: 'whoosh' }); fx(tAsk + .5, { sfx: 'pop', gain: .6 }); fx(tAsk + .95, { sfx: 'pop', gain: .6 });
-  fx(tNobody, { sfx: 'glitch', gain: .7 }); fx(tNobody + .1, { sfx: 'boom', shake: 12, gain: .8 });
-  fx(tFind, { sfx: 'whoosh' }); fx(tFind + .05, { sfx: 'sparkle' });
+  const ph = introTimes();
+  fx(.05, { sfx: 'pop', gain: .7 });
+  if (TH.introFx) TH.introFx(ph, EP.intro);
+  else {
+    fx(ph.ask, { sfx: 'whoosh' }); fx(ph.ask + .5, { sfx: 'pop', gain: .6 }); fx(ph.ask + .95, { sfx: 'pop', gain: .6 });
+    fx(ph.nobody, { sfx: 'glitch', gain: .7 }); fx(ph.nobody + .1, { sfx: 'boom', shake: 12, gain: .8 });
+    if (ph.twist) { fx(ph.twist, { sfx: 'glitch', gain: .6 }); fx(ph.twist + .05, { sfx: 'sparkle' }); }
+  }
   fx(LAST_WORD_END + .25, { sfx: 'whoosh', gain: .7 });
   window.render = render; window.SFX = SFX; window.DURATION = DURATION; window.MISSING = MISSING;
   window.MUSIC_DROPS = (EP.drops || []).filter(d => d[0] < 1e8);

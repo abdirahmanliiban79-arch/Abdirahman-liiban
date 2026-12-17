@@ -35,7 +35,9 @@ episode({
   bodyStart: 'you hit pay',
   cover: T(['WHAT IF YOU'], ['TAP PAY ', ['TWICE', C.orange], '?']),
   intro: {
-    ask: 'have you ever asked', nobody: 'most people never', find: 'lets find out',
+    ask: 'have you ever asked', nobody: 'most people never', at: { twist: 'developers think' },
+    stamp: 'MOST PEOPLE NEVER ASK', stampSize: 70,
+    twist: ['DEVELOPERS?', 'A LOT.', 'THERE IS A WORD FOR IT'],
     question: [['TAP AGAIN', C.ink], ['= PAY TWICE?', C.orange, 104], ['(the app is spinning)', C.cyan, 50]],
   },
   introArt: (t) => {

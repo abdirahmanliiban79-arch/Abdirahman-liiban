@@ -22,8 +22,9 @@ episode({
   bodyStart: 'leila texts omar',
   cover: T(['HOW DOES WHATSAPP'], ['KNOW YOU ', ['READ', BLUE], ' IT?']),
   intro: {
-    ask: 'have you ever asked', nobody: 'almost nobody', find: "lets find out",
-    question: [['HOW DOES IT', C.ink], ['KNOW?', BLUE, 110], ['(phone was OFF)', C.red, 54]],
+    ask: 'have you ever asked', nobody: 'almost nobody',
+    from: 'your brain', time: '2:14 AM', stamp: 'ALMOST NOBODY ASKS',
+    question: [['how does it actually', C.ink, 80], ['KNOW I read it??', BLUE, 104], ['(my phone was OFF)', C.red, 60]],
   },
   introArt: (t) => {
     phone(540, 790, 1.7, C.cyan, () => {

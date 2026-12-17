@@ -4,7 +4,18 @@
 
 The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.txt`. Voice for EP1, EP2 and EP5: Roger on ElevenLabs (eleven_multilingual_v2). EP3, EP4 and EP6: the free open-source Kokoro voice `am_michael`, made locally because the ElevenLabs credits ran out. They can be re-voiced with Roger later; the scenes follow the words, not fixed seconds. The v3 scripts below are kept for reference only.
 
-- **Intro on every video.** First the everyday issue ("You press play on Netflix, and it just starts"), then "Have you ever asked yourself…?", then "Most people never do. So let's find out." On screen this is the YOU DO THIS EVERY DAY → HAVE YOU EVER ASKED → NOBODY ASKS THIS → LET'S FIND OUT sequence.
+- **Intro on every video, and no two intros alike.** Each starts with the everyday moment, asks the question, then says that almost nobody asks it. The line "So let's find out" was the same in all six, so it is gone. Each intro now ends its own way, in words and on screen:
+
+| Ep | Intro ends on | On screen |
+|---|---|---|
+| 1 | "Almost nobody asks." | The question arrives as a chat message from "your brain" at 2:14 AM, gets "Seen by 0 people", an ALMOST NOBODY ASKS chip, then DevTraps starts typing |
+| 2 | "Most people never do." | Black title card THE QUESTION with wipe-in lines, a hard cut to MOST PEOPLE / NEVER DO., then a 3-2-1 film leader into chapter one |
+| 3 | "Nobody asks this. And the real answer will change how much you trust some apps." | The question is run as a command (`ask --everyone`), it searches 8 billion humans, `results: 0`, a red `[ WARN ]` bar, then `./real_answer.sh` with a progress bar |
+| 4 | "Most people never think about it. Let me take you behind the counter." | A split-flap DEPARTURES board flips in the questions, a passport stamp MOST PEOPLE NEVER ASK lands, then BEHIND COUNTER flips in with a blinking GO |
+| 5 | "Most people never think about it. Developers think about it a lot." | Question card, a crowd with a MOST PEOPLE NEVER ASK stamp, then a glitch to DEVELOPERS? A LOT. |
+| 6 | "Almost nobody stops to wonder. Here's what it sees that you don't." | A HUD QUERY panel types the question, a SUBJECTS WHO ASKED counter falls from 8,000,000,000 to 0, then the panel turns into a depth scan with a progress bar |
+
+  EP1, EP2 and EP5 keep the Roger recording, with "So let's find out" cut out (`video/tools/trim_vo.py`). EP3, EP4 and EP6 got new intro lines, re-voiced with Kokoro. The intro code is `drawIntro` in `video/engine/core.js` (shared everyday moment, plus the neon version) and the `THEMES.<style>.intro` functions at the end of `video/engine/themes.js`.
 - **A different person in each episode:** EP1 Leila and Omar, EP2 Daniel, EP3 Sara, EP4 Hodan, EP5 Amina (kept, because the finished voiceover already says it), EP6 Yuki.
 - **Longer, with more detail:** about 2 to 2¾ minutes each. EP1 adds offline queueing (30 days), push wake-up, metadata, the privacy trade-off and group rules. EP2 adds codecs, per-title encoding, the buffer and Open Connect filling overnight.
 
@@ -24,8 +35,8 @@ The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.tx
 `video/engine/` holds the shared look: components, intro, captions, step list and layout. Each episode folder has `vo.wav`, `words.json` (word timings from ElevenLabs Scribe) and `scenes.js`, where scenes are tied to spoken phrases, not seconds.
 
     cd video
-    ffmpeg -i ep1/vo.mp3 -ar 44100 -ac 1 ep1/vo.wav   # vo.wav is not committed; rebuild it from vo.mp3
-    # EP5: intro.mp3 + 0.6 s silence + ep5/assets/vo_raw.mp3, concatenated into ep5/vo.wav
+    ffmpeg -i ep1/vo.mp3 -ar 44100 -ac 1 ep1/vo.wav   # vo.wav is not committed; rebuild it from vo.mp3 (all six episodes)
+    python3 tools/kokoro_vo.py ep3 am_michael      # free voice: scripts/vo/ep3.txt -> ep3/vo_raw.wav + words.json
     node render.js ep1 --preview 10,40,90   # stills in ep1/build/
     node render.js ep1                       # ep1/build/video.mp4
     python3 audio.py ep1                     # music + sfx + voice -> ep1/build/mix.wav

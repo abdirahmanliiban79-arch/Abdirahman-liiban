@@ -1,4 +1,4 @@
-You've seen it a thousand times. Two little ticks turn blue, and you know they read your message. But have you ever asked yourself how WhatsApp actually knows that? Even when their phone was off all night? Almost nobody asks. So let's find out.
+You've seen it a thousand times. Two little ticks turn blue, and you know they read your message. But have you ever asked yourself how WhatsApp actually knows that? Even when their phone was off all night? Almost nobody asks.
 
 Leila texts Omar: "are you up?" Before the message even leaves her phone, it gets locked. WhatsApp uses end-to-end encryption, built on the Signal Protocol. Only Omar's phone holds the key to open it. Not WhatsApp. Not anyone in between.
 

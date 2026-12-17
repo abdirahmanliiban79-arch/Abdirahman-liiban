@@ -40,8 +40,9 @@ episode({
   bodyStart: 'yuki picks up her iphone',
   cover: T(['WHY CAN\'T A ', ['PHOTO', C.yellow]], ['UNLOCK FACE ID?']),
   intro: {
-    ask: 'have you ever asked', nobody: 'almost nobody does', find: 'lets find out',
-    question: [['WHY NOT', C.ink], ['A PHOTO?', C.yellow, 104], ['(it\'s your face too)', C.cyan, 46]],
+    ask: 'so what is your phone', nobody: 'almost nobody stops', find: 'what it sees',
+    stamp: 'ALMOST NOBODY STOPS TO WONDER',
+    question: [["WHY DOESN'T", C.ink], ['A PHOTO WORK?', C.yellow, 96], ['same eyes · same nose · same smile', C.cyan, 40]],
   },
   introArt: (t) => {
     phone(540, 790, 1.6, C.cyan, () => {

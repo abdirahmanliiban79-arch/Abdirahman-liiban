@@ -2,7 +2,7 @@
 
 ## v4 (current): intros, new names, longer cuts
 
-The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.txt`. Voice: Roger (laid-back, steady), model eleven_multilingual_v2. The v3 scripts below are kept for reference only.
+The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.txt`. Voice for EP1, EP2 and EP5: Roger on ElevenLabs (eleven_multilingual_v2). EP3, EP4 and EP6: the free open-source Kokoro voice `am_michael`, made locally because the ElevenLabs credits ran out. They can be re-voiced with Roger later; the scenes follow the words, not fixed seconds. The v3 scripts below are kept for reference only.
 
 - **Intro on every video.** First the everyday issue ("You press play on Netflix, and it just starts"), then "Have you ever asked yourself…?", then "Most people never do. So let's find out." On screen this is the YOU DO THIS EVERY DAY → HAVE YOU EVER ASKED → NOBODY ASKS THIS → LET'S FIND OUT sequence.
 - **A different person in each episode:** EP1 Leila and Omar, EP2 Daniel, EP3 Sara, EP4 Hodan, EP5 Amina (kept, because the finished voiceover already says it), EP6 Yuki.
@@ -14,10 +14,10 @@ The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.tx
 |---|---|---|---|---|
 | 1 | WhatsApp blue ticks | Leila → Omar | **chat**: dark chat wallpaper, app header with "typing…", captions as green sent bubbles, steps as tick pills, rounded Fredoka font, messages slide up, light marimba beat | `video/out/devtraps-ep1-whatsapp-blue-ticks.mp4` |
 | 2 | Netflix starts in 1 second | Daniel | **cinema**: letterbox, film grain, left-aligned condensed Bebas titles with red bar, subtitle captions, steps as a video-player chapter scrubber, slow zoom-in cuts, dark trailer drums | `video/out/devtraps-ep2-netflix-one-second.mp4` |
-| 3 | Forgot password | Sara | planned **terminal**: green-on-black console, typed commands, hash scramble | voiceover blocked (ElevenLabs credits) |
-| 4 | Card approved abroad | Hodan | planned **boarding pass / map**: warm travel palette, route lines, stamp transitions | voiceover blocked (ElevenLabs credits) |
+| 3 | Forgot password | Sara | **terminal**: green console, typed prompt titles, `[ OK ]` progress log, glitch cuts, scanlines, synth arps | `video/out/devtraps-ep3-forgot-password.mp4` |
+| 4 | Card approved abroad | Hodan | **travel**: light paper look, boarding-pass header, tape-label captions, steps as a flight route with a moving plane, stamp-in cuts, plucked-guitar groove | `video/out/devtraps-ep4-card-approved-abroad.mp4` |
 | 5 | Charged twice | Amina | **neon**: the original marker + neon whiteboard look | `video/out/devtraps-ep5-charged-twice-v2.mp4` |
-| 6 | Photo can't unlock Face ID | Yuki | planned **blueprint scan**: blue grid, dot-projector scan lines, HUD readouts | voiceover blocked (ElevenLabs credits) |
+| 6 | Photo can't unlock Face ID | Yuki | **blueprint**: blue grid, HUD brackets, scan-line wipe cuts, `SCAN %` step panel, redacted-then-revealed captions, ambient pulse | `video/out/devtraps-ep6-photo-face-id.mp4` |
 
 ### How a video is built
 

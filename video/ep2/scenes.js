@@ -1,4 +1,5 @@
 // EP2: Why Netflix starts in about a second. Character: Daniel.
+useStyle('cinema');
 const NRED = '#ff3b4e';
 const QCOL = { '240p': C.grey, '720p': C.cyan, '1080p': C.green, '4K': C.purple };
 function tv(x, y, s, color, draw) {

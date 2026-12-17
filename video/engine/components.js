@@ -18,7 +18,8 @@ const fade = (t, t0, d = .25) => eOut(p(t, t0, d));
 const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 function rr(x, y, w, h, r) { X.beginPath(); X.roundRect(x, y, w, h, r); }
-function glow(color, blur) { X.shadowColor = color; X.shadowBlur = blur; }
+let GLOW_SCALE = 1;
+function glow(color, blur) { X.shadowColor = color; X.shadowBlur = blur * GLOW_SCALE; }
 function noGlow() { X.shadowBlur = 0; X.shadowColor = 'transparent'; }
 
 let DISPLAY = 'Marker', DISPLAY_SCALE = 1;

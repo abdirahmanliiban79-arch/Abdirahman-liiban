@@ -1,4 +1,5 @@
 // EP1: The second blue tick (WhatsApp read receipts). Characters: Leila -> Omar.
+useStyle('chat');
 const GREY = '#9aa3b2', BLUE = '#4fc3ff';
 function ticks(x, y, s, n, color) {
   X.save(); X.translate(x, y); X.scale(s, s); X.strokeStyle = color; X.lineWidth = 7; X.lineCap = 'round'; X.lineJoin = 'round'; glow(color, color === BLUE ? 16 : 0);

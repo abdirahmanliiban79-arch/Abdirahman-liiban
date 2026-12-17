@@ -234,3 +234,285 @@ THEMES.cinema = {
     X.restore();
   },
 };
+
+// ---------------------------------------------------------------- TERMINAL (EP3: passwords)
+THEMES.terminal = {
+  font: 'VT323', fontScale: 1.35,
+  palette: {
+    bg: '#030a05', grid: '#0a1a0e', panel: 'rgba(3,16,8,0.95)', ink: '#c9ffd6', dim: '#3f7a50', grey: '#1d3524',
+    cyan: '#39ff88', green: '#39ff88', yellow: '#e8ff5a', purple: '#7cf7ff', orange: '#ffb347', red: '#ff5a5a', blue: '#7cf7ff',
+  },
+  scrim: 'rgba(3,10,5,.92)',
+  everyDay: '> you do this every day_',
+  bg(t) {
+    X.fillStyle = C.bg; X.fillRect(0, 0, W, H);
+    // faint falling hex columns
+    X.save(); X.font = '26px Mono'; X.textAlign = 'center';
+    for (let c = 0; c < 18; c++) {
+      const sp = 40 + rnd(c * 9) * 70, off = rnd(c * 3) * H;
+      for (let r = 0; r < 8; r++) {
+        const y = ((t * sp + off + r * 34) % (H + 300)) - 150;
+        X.globalAlpha = .05 + .07 * (r / 8);
+        X.fillStyle = C.green; X.fillText('0123456789abcdef'[Math.floor(rnd(c * 31 + r + Math.floor(t * 4)) * 16)], 30 + c * 60, y);
+      }
+    }
+    X.restore();
+    const v = X.createRadialGradient(W / 2, 960, 400, W / 2, 960, 1200);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.8)');
+    X.fillStyle = v; X.fillRect(0, 0, W, H);
+  },
+  header(t) {
+    rr(30, 60, W - 60, 70, 14); X.fillStyle = '#0c1d11'; X.fill(); X.lineWidth = 2; X.strokeStyle = '#1e4429'; X.stroke();
+    ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { X.beginPath(); X.arc(72 + i * 36, 95, 11, 0, 7); X.fillStyle = c; X.fill(); });
+    text(`bash — devtraps — ep${EP.num}`, W / 2, 97, { size: 26, font: 'Mono', color: C.dim });
+  },
+  title(lines, t, tc) {
+    if (!lines) return;
+    const full = lines.map(l => l.segs.map(s => s[0]).join(''));
+    const total = full.reduce((a, b) => a + b.length, 0);
+    const shown = t < .05 ? total : Math.floor((t - tc) * 45);
+    const size = lines.length >= 3 ? 64 : 76;
+    text('sara@devtraps:~$', 60, 190, { size: 30, font: 'Mono', color: C.dim, align: 'left' });
+    let left = shown;
+    lines.forEach((l, i) => {
+      let x = 60; const y = 260 + i * size * 1.05;
+      const tw = l.segs.reduce((a, [s]) => a + measure(s, size), 0), fs = tw > 960 ? size * 960 / tw : size;
+      for (const [s, col] of l.segs) {
+        const part = s.slice(0, Math.max(0, left)); left -= s.length;
+        if (part) { text(part, x, y, { size: fs, color: col || C.ink, align: 'left', glow: 10 }); x += measure(part, fs); }
+      }
+      if (left <= 0 && left > -999 && (Math.floor(t * 2.5) % 2 === 0 || shown < total)) { X.fillStyle = C.green; X.fillRect(x + 6, y - fs * .38, fs * .4, fs * .75); left = -9999; }
+    });
+  },
+  captions(t) {
+    const g = groupAt(groupsOf(5), t); if (!g) return;
+    const size = 44; const y = 1190;
+    const str = '> ' + g.words.map(q => q.w).join(' ');
+    const w = measure(str, size, 'Mono'), fit = Math.min(1, 960 / w);
+    scaled(60, y, fit, () => {
+      rr(40, y - 40, w + 60, 80, 6); X.fillStyle = 'rgba(0,0,0,.75)'; X.fill();
+      let x = 60; text('> ', x, y, { size, font: 'Mono', color: C.dim, align: 'left' }); x += measure('> ', size, 'Mono');
+      const sp = measure(' ', size, 'Mono');
+      g.words.forEach(q => {
+        if (t < q.s - .03) return;
+        const ww = measure(q.w, size, 'Mono');
+        if (isKey(q.w)) { X.fillStyle = C.green; X.fillRect(x - 4, y - 28, ww + 8, 56); text(q.w, x, y + 1, { size, font: 'Mono', color: '#031006', align: 'left' }); }
+        else text(q.w, x, y, { size, font: 'Mono', color: C.ink, align: 'left' });
+        x += ww + sp;
+      });
+      if (Math.floor(t * 3) % 2) { X.fillStyle = C.green; X.fillRect(x, y - 24, 22, 48); }
+    });
+  },
+  steps(t) {
+    const vis = eOut(p(t, INTRO_END - .2, .5)); if (vis <= 0) return;
+    const { S, active, done } = stepState(t);
+    alpha(vis, () => {
+      text('$ tail -f progress.log', 60, 1290, { size: 28, font: 'Mono', color: C.dim, align: 'left' });
+      S.forEach((s, i) => {
+        const y = 1345 + i * 58, lit = t >= s.t, act = i === active && !done;
+        const tag = lit ? '[  OK  ]' : (i === active + 1 && !done ? '[ .... ]' : '[      ]');
+        text(tag, 60, y, { size: 34, font: 'Mono', color: lit ? C.green : C.dim, align: 'left' });
+        text(s.label, 250, y, { size: 34, font: 'Mono', color: lit ? (act ? C.yellow : C.ink) : C.dim, align: 'left', glow: act ? 12 : 0 });
+        text('# ' + s.note, 1020, y, { size: 24, font: 'Mono', color: lit ? C.dim : '#1d3524', align: 'right' });
+      });
+    });
+  },
+  enter(t, sc, draw) {
+    const d = t - sc.t0;
+    if (d > .18) { draw(); return; }
+    // glitch cut: slices of the scene shifted sideways
+    X.save(); X.globalAlpha = clamp(d / .18 + .3);
+    X.translate((rnd(Math.floor(t * 60)) - .5) * 60, 0); draw(); X.restore();
+    for (let i = 0; i < 5; i++) { X.fillStyle = i % 2 ? 'rgba(57,255,136,.18)' : 'rgba(255,90,90,.12)'; X.fillRect(0, 450 + rnd(i + Math.floor(t * 60)) * 650, W, 8 + rnd(i * 7) * 30); }
+  },
+  overlay(t) {
+    X.save(); X.fillStyle = 'rgba(0,0,0,.22)';
+    for (let y = 0; y < H; y += 6) X.fillRect(0, y, W, 2);
+    X.globalAlpha = .03 + .02 * Math.sin(t * 50); X.fillStyle = C.green; X.fillRect(0, 0, W, H);
+    X.restore();
+  },
+};
+
+// ---------------------------------------------------------------- TRAVEL (EP4: card abroad) — light paper look
+THEMES.travel = {
+  font: 'Archivo', fontScale: .92, glowScale: .25,
+  palette: {
+    bg: '#f3ead8', grid: '#e7dcc4', panel: 'rgba(255,251,242,0.97)', ink: '#1f1b16', dim: '#8a7f6e', grey: '#cfc4ae',
+    orange: '#e8590c', cyan: '#0b7285', yellow: '#e67700', purple: '#5f3dc4', red: '#c92a2a', green: '#2b8a3e', blue: '#1864ab',
+  },
+  scrim: 'rgba(243,234,216,.94)',
+  everyDay: 'YOU DO THIS EVERY DAY',
+  bg(t) {
+    X.fillStyle = C.bg; X.fillRect(0, 0, W, H);
+    // faint world-map dots + paper grain
+    X.fillStyle = C.grid;
+    for (let y = 470; y < 1130; y += 22) for (let x = 20; x < W; x += 22) {
+      const n = Math.sin(x * .011) * Math.cos(y * .017) + Math.sin(x * .023 + y * .007);
+      if (n > .55) { X.beginPath(); X.arc(x, y, 5, 0, 7); X.fill(); }
+    }
+    X.save(); X.globalAlpha = .05; X.fillStyle = '#6b5a3c';
+    for (let i = 0; i < 500; i++) X.fillRect(rnd(i * 1.3) * W, rnd(i * 2.7) * H, 2, 2);
+    X.restore();
+  },
+  header(t) {
+    rr(40, 50, W - 80, 120, 18); X.fillStyle = '#1f1b16'; X.fill();
+    text('BOARDING PASS', 80, 92, { size: 22, font: 'InterX', color: '#f3ead8', align: 'left', spacing: 5 });
+    text(`DEVTRAPS · EP ${EP.num}`, 80, 132, { size: 34, font: 'Archivo', color: '#f3ead8', align: 'left' });
+    text('GATE', 760, 92, { size: 20, font: 'InterX', color: '#bfb39b', align: 'left', spacing: 3 });
+    text(`0${EP.num}`, 760, 132, { size: 36, font: 'Archivo', color: '#ffb347', align: 'left' });
+    text('SEAT', 880, 92, { size: 20, font: 'InterX', color: '#bfb39b', align: 'left', spacing: 3 });
+    text('2A', 880, 132, { size: 36, font: 'Archivo', color: '#f3ead8', align: 'left' });
+    X.save(); X.setLineDash([10, 10]); X.strokeStyle = '#8a7f6e'; X.lineWidth = 3; X.beginPath(); X.moveTo(40, 192); X.lineTo(W - 40, 192); X.stroke(); X.restore();
+  },
+  title(lines, t, tc) {
+    if (!lines) return;
+    const k = t < .05 ? 1 : p(t, tc, .3);
+    const sc = lerp(1.35, 1, eOut(k)), n = lines.length, size = n >= 3 ? 60 : 70, lh = size * 1.12;
+    alpha(clamp(k * 3), () => scaled(W / 2, 300, sc, () => {
+      lines.forEach((l, i) => {
+        const tw = l.segs.reduce((a, [s]) => a + measure(s, size), 0), fs = tw > 960 ? size * 960 / tw : size;
+        let x = W / 2 - Math.min(tw, 960) / 2; const y = 250 + i * lh;
+        l.segs.forEach(([s, col]) => { const sw = measure(s, fs); text(s, x + sw / 2, y, { size: fs, color: col || C.ink }); x += sw; });
+      });
+    }));
+  },
+  captions(t) {
+    const g = groupAt(groupsOf(4), t); if (!g) return;
+    const size = 54, s = g.words.map(q => q.w.toUpperCase()).join(' ');
+    const w = measure(s, size, 'Archivo'), fit = Math.min(1, 900 / w);
+    const k = eBack(p(t, g.s - .05, .25)), rot = (rnd(g.s) - .5) * .05;
+    X.save(); X.translate(W / 2, 1190); X.rotate(rot); X.scale(fit * (.8 + .2 * k), fit * (.8 + .2 * k));
+    X.shadowColor = 'rgba(60,40,10,.25)'; X.shadowBlur = 10; X.shadowOffsetY = 5;
+    X.fillStyle = '#fffaf0'; X.fillRect(-w / 2 - 30, -46, w + 60, 92); X.shadowBlur = 0; X.shadowOffsetY = 0;
+    X.fillStyle = 'rgba(230,119,0,.35)'; X.fillRect(-w / 2 - 50, -50, 46, 26); X.fillRect(w / 2 + 4, 24, 46, 26);
+    let x = -w / 2; const sp = measure(' ', size, 'Archivo');
+    g.words.forEach(q => {
+      const u = q.w.toUpperCase(), ww = measure(u, size, 'Archivo');
+      text(u, x, 2, { size, font: 'Archivo', align: 'left', color: isKey(q.w) ? C.orange : C.ink, alpha: t >= q.s - .03 ? 1 : .3 });
+      x += ww + sp;
+    });
+    X.restore();
+  },
+  steps(t) {
+    const vis = eOut(p(t, INTRO_END - .2, .5)); if (vis <= 0) return;
+    const { S, active, done } = stepState(t);
+    const n = S.length, x0 = 110, x1 = 970, y = 1400;
+    const xs = S.map((_, i) => x0 + (x1 - x0) * i / (n - 1));
+    alpha(vis, () => {
+      X.save(); X.setLineDash([4, 14]); X.lineCap = 'round'; X.lineWidth = 6; X.strokeStyle = '#b9ad94';
+      X.beginPath(); X.moveTo(x0, y); xs.forEach((x, i) => X.quadraticCurveTo((x + (xs[i - 1] || x0)) / 2, y - 60, x, y)); X.stroke(); X.restore();
+      // plane position
+      let px = x0;
+      if (active >= 0) {
+        const nextT = S[active + 1] ? S[active + 1].t : 1e9, from = xs[active], to = xs[Math.min(active + 1, n - 1)];
+        px = done ? x1 : lerp(from, to, active + 1 < n ? eInOut(clamp((t - S[active].t) / Math.max(1, nextT - S[active].t)) * .35) : 0);
+      }
+      S.forEach((s, i) => {
+        const lit = t >= s.t;
+        X.beginPath(); X.arc(xs[i], y, 22, 0, 7); X.fillStyle = lit ? s.color : '#fffaf0'; X.fill(); X.lineWidth = 4; X.strokeStyle = lit ? s.color : '#b9ad94'; X.stroke();
+        text(s.label, xs[i], y + 58, { size: 24, font: 'InterX', color: lit ? C.ink : C.dim });
+        text(s.note, xs[i], y + 90, { size: 18, font: 'InterB', color: lit ? s.color : '#b9ad94' });
+      });
+      text('✈', px, y - 46, { size: 56, font: 'InterX', color: C.ink });
+    });
+  },
+  enter(t, sc, draw) {
+    const k = p(t, sc.t0, .3);
+    const z = lerp(1.12, 1, eOut(k));
+    X.save(); X.globalAlpha = clamp(k * 3); X.translate(540, 780); X.scale(z, z); X.rotate((1 - eOut(k)) * -.03); X.translate(-540, -780); draw(); X.restore();
+  },
+};
+
+// ---------------------------------------------------------------- BLUEPRINT (EP6: Face ID)
+THEMES.blueprint = {
+  font: 'Orbitron', fontScale: .82,
+  palette: {
+    bg: '#0b2d63', grid: '#1a4482', panel: 'rgba(9,36,82,0.93)', ink: '#eaf3ff', dim: '#7fa3d6', grey: '#2b5394',
+    cyan: '#7fe7ff', purple: '#b9a6ff', yellow: '#ffe066', green: '#8cff9e', red: '#ff7b8a', orange: '#ffb86b', blue: '#9ecbff',
+  },
+  scrim: 'rgba(8,32,74,.93)',
+  everyDay: 'SUBJECT: YOU · EVERY DAY',
+  bg(t) {
+    X.fillStyle = C.bg; X.fillRect(0, 0, W, H);
+    X.strokeStyle = 'rgba(158,203,255,.10)'; X.lineWidth = 1;
+    for (let x = 0; x <= W; x += 30) { X.beginPath(); X.moveTo(x + .5, 0); X.lineTo(x + .5, H); X.stroke(); }
+    for (let y = 0; y <= H; y += 30) { X.beginPath(); X.moveTo(0, y + .5); X.lineTo(W, y + .5); X.stroke(); }
+    X.strokeStyle = 'rgba(158,203,255,.22)'; X.lineWidth = 2;
+    for (let x = 0; x <= W; x += 150) { X.beginPath(); X.moveTo(x, 0); X.lineTo(x, H); X.stroke(); }
+    for (let y = 0; y <= H; y += 150) { X.beginPath(); X.moveTo(0, y); X.lineTo(W, y); X.stroke(); }
+  },
+  header(t) {
+    const c = (x, y, dx, dy) => { X.beginPath(); X.moveTo(x, y + dy * 50); X.lineTo(x, y); X.lineTo(x + dx * 50, y); X.stroke(); };
+    X.save(); X.strokeStyle = C.cyan; X.lineWidth = 5; c(40, 40, 1, 1); c(W - 40, 40, -1, 1); c(40, H - 40, 1, -1); c(W - 40, H - 40, -1, -1); X.restore();
+    text(`FACE-ID // DEVTRAPS-0${EP.num} // SCAN MODE`, W / 2, 110, { size: 24, font: 'Mono', color: C.cyan, spacing: 2 });
+    const blink = Math.floor(t * 2) % 2;
+    X.beginPath(); X.arc(120, 110, 8, 0, 7); X.fillStyle = blink ? C.red : 'rgba(255,123,138,.3)'; X.fill();
+    text('REC', 140, 111, { size: 22, font: 'Mono', color: C.red, align: 'left' });
+  },
+  title(lines, t, tc) {
+    if (!lines) return;
+    const k = t < .05 ? 1 : eOut(p(t, tc, .5));
+    const n = lines.length, size = n >= 3 ? 54 : 62, lh = size * 1.35;
+    const widths = lines.map(l => l.segs.reduce((a, [s]) => a + measure(s, size), 0));
+    const bw = Math.min(1000, Math.max(...widths) + 90), bh = n * lh + 40, cy = 175 + bh / 2;
+    X.save(); X.strokeStyle = C.cyan; X.lineWidth = 4; const L = 30, x0 = W / 2 - bw / 2 * k, x1 = W / 2 + bw / 2 * k, y0 = cy - bh / 2, y1 = cy + bh / 2;
+    [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, y, dx, dy]) => { X.beginPath(); X.moveTo(x, y + dy * L); X.lineTo(x, y); X.lineTo(x + dx * L, y); X.stroke(); });
+    X.restore();
+    alpha(clamp((k - .3) * 2), () => lines.forEach((l, i) => {
+      const fs = widths[i] > 920 ? size * 920 / widths[i] : size;
+      let x = W / 2 - Math.min(widths[i], 920) / 2; const y = y0 + 20 + lh * (i + .5);
+      l.segs.forEach(([s, col]) => { const sw = measure(s, fs); text(s, x + sw / 2, y, { size: fs, color: col || C.ink, glow: col && col !== C.ink ? 14 : 0 }); x += sw; });
+    }));
+  },
+  captions(t) {
+    const g = groupAt(groupsOf(4), t); if (!g) return;
+    const size = 46, y = 1190, sp = measure(' ', size, 'Mono');
+    const ws = g.words.map(q => measure(q.w.toUpperCase(), size, 'Mono'));
+    const tw = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1), fit = Math.min(1, 940 / tw);
+    scaled(W / 2, y, fit, () => {
+      X.save(); X.strokeStyle = C.cyan; X.lineWidth = 3; const x0 = W / 2 - tw / 2 - 26, x1 = W / 2 + tw / 2 + 26;
+      [[x0, -1], [x1, 1]].forEach(([x, d]) => { X.beginPath(); X.moveTo(x - d * 16, y - 40); X.lineTo(x, y - 40); X.lineTo(x, y + 40); X.lineTo(x - d * 16, y + 40); X.stroke(); });
+      X.restore();
+      let x = W / 2 - tw / 2;
+      g.words.forEach((q, i) => {
+        const on = t >= q.s - .03;
+        if (on) text(q.w.toUpperCase(), x, y, { size, font: 'Mono', align: 'left', color: isKey(q.w) ? C.yellow : C.ink, glow: isKey(q.w) ? 12 : 0 });
+        else { X.fillStyle = 'rgba(127,231,255,.18)'; X.fillRect(x, y - 18, ws[i], 36); }
+        x += ws[i] + sp;
+      });
+    });
+  },
+  steps(t) {
+    const vis = eOut(p(t, INTRO_END - .2, .5)); if (vis <= 0) return;
+    const { S, active, done } = stepState(t);
+    const n = S.length, lit = S.filter(s => t >= s.t).length, pct = done ? 100 : Math.round(100 * lit / n);
+    alpha(vis, () => {
+      text(`SCAN ${String(pct).padStart(3, ' ')}%`, 80, 1300, { size: 40, color: C.cyan, align: 'left', glow: 10 });
+      if (active >= 0 && !done) text(`> ${S[active].label}`, 1000, 1300, { size: 30, font: 'Mono', color: S[active].color, align: 'right' });
+      if (done) text('> MATCH COMPLETE', 1000, 1300, { size: 30, font: 'Mono', color: C.green, align: 'right' });
+      S.forEach((s, i) => {
+        const col = i % 3, row = Math.floor(i / 3), w = 290, h = 96, x = 80 + col * 315, y = 1350 + row * 112;
+        const on = t >= s.t, act = i === active && !done;
+        X.save(); X.beginPath(); X.moveTo(x + 18, y); X.lineTo(x + w, y); X.lineTo(x + w, y + h - 18); X.lineTo(x + w - 18, y + h); X.lineTo(x, y + h); X.lineTo(x, y + 18); X.closePath();
+        X.fillStyle = on ? 'rgba(127,231,255,.12)' : 'rgba(9,36,82,.8)'; X.fill();
+        if (act) glow(s.color, 18); X.lineWidth = act ? 4 : 2; X.strokeStyle = on ? s.color : C.grey; X.stroke(); X.restore();
+        text(`0${i + 1}`, x + 20, y + 30, { size: 20, font: 'Mono', color: on ? s.color : C.dim, align: 'left' });
+        const ls = Math.min(30, 30 * 250 / Math.max(1, measure(s.label, 30)));
+        text(s.label, x + 20, y + 64, { size: ls, color: on ? C.ink : C.dim, align: 'left' });
+      });
+    });
+  },
+  enter(t, sc, draw) {
+    const k = eInOut(p(t, sc.t0, .45));
+    if (k >= 1) { draw(); return; }
+    const yy = 440 + 700 * k;
+    X.save(); X.beginPath(); X.rect(0, 0, W, yy); X.clip(); draw(); X.restore();
+    X.save(); glow(C.cyan, 30); X.fillStyle = C.cyan; X.fillRect(0, yy - 3, W, 6); X.restore();
+  },
+  overlay(t) {
+    const y = 440 + ((t * 260) % 760);
+    X.save(); X.globalAlpha = .12; const g = X.createLinearGradient(0, y - 80, 0, y);
+    g.addColorStop(0, 'rgba(127,231,255,0)'); g.addColorStop(1, 'rgba(127,231,255,1)');
+    X.fillStyle = g; X.fillRect(0, y - 80, W, 80); X.restore();
+  },
+};

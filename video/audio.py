@@ -130,6 +130,70 @@ elif STYLE == 'cinema':
             add(music, HC, t0 + e * beat / 2, .10 if e % 2 else .16)
         for q in range(4):
             add(music, bass(root, beat * .3), t0 + q * beat, .22)
+elif STYLE == 'terminal':
+    # dark synth: 124 BPM, square-wave arps, tight hats, minor
+    BPM = 124; beat = 60 / BPM; bar = 4 * beat
+    prog = [(55.0, [220.0, 261.6, 329.6]), (46.25, [185.0, 220.0, 277.2]), (41.2, [164.8, 196.0, 246.9]), (49.0, [196.0, 246.9, 293.7])]
+    def sq(freq, length):
+        n = int(length * SR); t = np.arange(n) / SR
+        return lowpass(np.sign(np.sin(2 * np.pi * freq * t)), .12) * env(n, .002, length, 6)
+    K, HC = kick(), hat()
+    nbars = int(DUR / bar) + 1
+    for b in range(nbars):
+        t0 = b * bar; root, chord = prog[b % 4]
+        add(music, pad(chord, bar), t0, .05)
+        for q in range(4):
+            add(music, K, t0 + q * beat, .45)
+            add(music, bass(root, beat * .4), t0 + q * beat + beat / 2, .28)
+        for e in range(16):
+            add(music, HC, t0 + e * beat / 4, .09 if e % 2 else .14)
+            add(music, sq(chord[(e * 2) % 3] * (2 if e % 4 < 2 else 4), beat / 4 * .9), t0 + e * beat / 4, .06)
+elif STYLE == 'travel':
+    # sunny: 112 BPM, plucked guitar (Karplus-Strong), shaker, warm bass, major
+    BPM = 112; beat = 60 / BPM; bar = 4 * beat
+    prog = [(73.42, [293.7, 370.0, 440.0]), (55.0, [220.0, 277.2, 329.6]), (61.74, [246.9, 293.7, 370.0]), (49.0, [196.0, 246.9, 293.7])]
+    def ks(freq, length=.6):
+        n = int(length * SR); per = max(2, int(SR / freq)); buf = rng.uniform(-1, 1, per); out = np.empty(n)
+        for i in range(n):
+            out[i] = buf[i % per]; buf[i % per] = .996 * .5 * (buf[i % per] + buf[(i + 1) % per])
+        return out * env(n, .001, length, 2)
+    PL = {}
+    def pl(f):
+        k = round(f, 1)
+        if k not in PL: PL[k] = ks(f)
+        return PL[k]
+    def shaker():
+        n = int(.09 * SR); x = rng.standard_normal(n); x = x - lowpass(x, .6)
+        return x * env(n, .02, .05, 5) * .5
+    SH, SK = shaker(), soft_kick()
+    nbars = int(DUR / bar) + 1
+    for b in range(nbars):
+        t0 = b * bar; root, chord = prog[b % 4]
+        for q in range(4):
+            tq = t0 + q * beat
+            add(music, SK, tq, .4 if q in (0, 2) else .2)
+            add(music, bass(root, beat * .7), tq, .22)
+        for e in range(8):
+            add(music, SH, t0 + e * beat / 2, .25 if e % 2 else .15)
+            if e in (0, 3, 4, 6): add(music, pl(chord[e % 3]), t0 + e * beat / 2, .16)
+        for i, f in enumerate(chord):  # strum on beat 1
+            add(music, pl(f / 2), t0 + i * .018, .10)
+elif STYLE == 'blueprint':
+    # airy ambient: 92 BPM, glassy pads, soft pulse, sparkle bells
+    BPM = 92; beat = 60 / BPM; bar = 4 * beat
+    prog = [(65.41, [261.6, 329.6, 392.0, 493.9]), (55.0, [220.0, 261.6, 329.6, 392.0]), (43.65, [174.6, 220.0, 261.6, 329.6]), (49.0, [196.0, 246.9, 293.7, 392.0])]
+    SK = soft_kick()
+    nbars = int(DUR / bar) + 1
+    for b in range(nbars):
+        t0 = b * bar; root, chord = prog[b % 4]
+        add(music, pad(chord, bar + .5), t0, .12)
+        for q in range(4):
+            add(music, SK, t0 + q * beat, .35)
+            add(music, bass(root, beat * .8), t0 + q * beat, .16)
+        for e in range(8):
+            f = chord[(e * 3) % 4] * 4
+            n = int(.5 * SR); tt = np.arange(n) / SR
+            add(music, np.sin(2 * np.pi * f * tt) * env(n, .002, .4, 5), t0 + e * beat / 2, .05)
 else:
     # A minor - F - C - G
     prog = [(55.0, [220, 261.6, 329.6]), (43.65, [174.6, 220, 261.6]), (65.41, [261.6, 329.6, 392]), (49.0, [196, 246.9, 293.7])]
@@ -245,7 +309,7 @@ def s_riser():
 
 LIB = dict(pop2=s_pop2(), thud=s_thud(), riser=s_riser(), whoosh=s_whoosh(), pop=s_pop(), tick=s_tick(), tap=s_tap(), boom=s_boom(), glitch=s_glitch(), cash=s_cash(),
            ding=s_ding(), alarm=s_alarm(), buzz=s_buzz(), type=s_type(), sparkle=s_sparkle())
-SWAP = {'chat': {'whoosh': 'pop2', 'boom': 'thud'}, 'cinema': {'whoosh': 'riser', 'pop': 'tick'}}.get(STYLE, {})
+SWAP = {'chat': {'whoosh': 'pop2', 'boom': 'thud'}, 'cinema': {'whoosh': 'riser', 'pop': 'tick'}, 'terminal': {'whoosh': 'glitch', 'pop': 'tick'}, 'travel': {'whoosh': 'pop2', 'boom': 'thud'}, 'blueprint': {'whoosh': 'sparkle'}}.get(STYLE, {})
 for e in tm['sfx']:
     kind = SWAP.get(e['type'], e['type']); snd = LIB[kind]
     lead = {'whoosh': .12, 'riser': .5}.get(kind, 0)  # whoosh/riser peak on the cut

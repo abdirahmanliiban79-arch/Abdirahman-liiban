@@ -2,7 +2,7 @@
 // Needs: components.js, then window.WORDS, then the episode file (which sets EP and calls S()).
 
 // ---------- word lookup (scenes are anchored to spoken phrases, not seconds) ----------
-const normW = w => w.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normW = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const NW = WORDS.map(([w, s, e]) => ({ n: normW(w), s, e }));
 const MISSING = [];
 const _atCache = new Map();
@@ -48,12 +48,18 @@ function makeWarp(refWords, startPhrase) {
 }
 
 // ---------- episode ----------
-let TH = {};
-function episode(cfg) {
-  window.EP = cfg; INTRO_END = at(cfg.bodyStart) - .15;
-  TH = (typeof THEMES !== 'undefined' ? THEMES : {})[cfg.style || 'neon'] || {};
+let TH = {}, _styled = null;
+// call useStyle() at the top of an episode file, so colors used while building it already come from the theme
+function useStyle(name) {
+  if (_styled === name) return; _styled = name;
+  TH = (typeof THEMES !== 'undefined' ? THEMES : {})[name || 'neon'] || {};
   if (TH.palette) Object.assign(C, TH.palette);
   if (TH.font) { DISPLAY = TH.font; DISPLAY_SCALE = TH.fontScale || 1; }
+  if (TH.glowScale !== undefined) GLOW_SCALE = TH.glowScale;
+}
+function episode(cfg) {
+  window.EP = cfg; INTRO_END = at(cfg.bodyStart) - .15;
+  useStyle(cfg.style || 'neon');
 }
 
 // ---------- scenes ----------
@@ -172,7 +178,7 @@ function drawTitle(lines, a, sc) {
     });
   }));
 }
-const T = (...lines) => lines.map(l => ({ segs: l.map(s => typeof s === 'string' ? [s, C.ink] : s) }));
+const T = (...lines) => lines.map(l => ({ segs: l.map(s => typeof s === 'string' ? [s, null] : s) }));
 
 // ---------- generic pieces episodes reuse ----------
 function crowd(cx, cy, n, t, a) {
@@ -304,4 +310,4 @@ function bootEpisode() {
   window.render = render; window.SFX = SFX; window.DURATION = DURATION; window.MISSING = MISSING;
   window.MUSIC_DROPS = (EP.drops || []).filter(d => d[0] < 1e8);
 }
-window.ready = document.fonts.load('40px Marker').then(() => document.fonts.load('40px InterX')).then(() => document.fonts.load('40px InterB')).then(() => document.fonts.load('40px Mono')).then(() => document.fonts.load('40px Bebas')).then(() => document.fonts.load('40px Fredoka')).then(() => document.fonts.ready).then(() => { render(0); return true; });
+window.ready = document.fonts.load('40px Marker').then(() => document.fonts.load('40px InterX')).then(() => document.fonts.load('40px InterB')).then(() => document.fonts.load('40px Mono')).then(() => document.fonts.load('40px Bebas')).then(() => document.fonts.load('40px Fredoka')).then(() => document.fonts.load('40px VT323')).then(() => document.fonts.load('40px Archivo')).then(() => document.fonts.load('40px Orbitron')).then(() => document.fonts.ready).then(() => { render(0); return true; });

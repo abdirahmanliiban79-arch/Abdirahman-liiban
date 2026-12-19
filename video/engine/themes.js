@@ -743,3 +743,180 @@ THEMES.blueprint.introFx = function (ph, I) {
   fx(ph.nobody, { sfx: 'glitch', gain: .6 }); fx(ph.nobody + .9, { sfx: 'boom', shake: 8, gain: .7 });
   if (ph.find < ph.end) fx(ph.find, { sfx: 'riser', gain: .7 });
 };
+
+// ---------------------------------------------------------------- EDITOR (EP7: Rattle)
+// a dark code editor: file tabs, line-number gutter, titles typed as code comments, captions in an
+// autocomplete popup, steps as a PROOF OBLIGATIONS panel, a status bar, and cuts that switch tabs.
+function edCode(segs, x, y, size = 30, a = 1) {
+  let xx = x;
+  segs.forEach(([s, col]) => { text(s, xx, y, { size, font: 'Mono', color: col || C.ink, align: 'left', alpha: a }); xx += measure(s, size, 'Mono'); });
+  return xx;
+}
+function edPanel(x, y, w, h, title, col, o = {}) {
+  X.save(); rr(x, y, w, h, 14); X.fillStyle = o.fill || C.panel; X.fill();
+  X.lineWidth = 2; X.strokeStyle = col || C.grey; X.stroke();
+  if (title) {
+    X.beginPath(); X.roundRect(x, y, w, 50, [14, 14, 0, 0]); X.fillStyle = '#20232d'; X.fill();
+    [0, 1, 2].forEach(i => { X.beginPath(); X.arc(x + 28 + i * 26, y + 25, 7, 0, 7); X.fillStyle = ['#f7768e', '#e0af68', '#9ece6a'][i]; X.fill(); });
+    text(title, x + 110, y + 26, { size: 22, font: 'Mono', color: C.dim, align: 'left' });
+  }
+  X.restore();
+}
+function edSquiggle(x0, x1, y, col, t) {
+  X.save(); X.strokeStyle = col; X.lineWidth = 3; X.beginPath();
+  for (let x = x0; x <= x1; x += 4) { const yy = y + Math.sin((x - x0) / 5 + t * 6) * 4; x === x0 ? X.moveTo(x, yy) : X.lineTo(x, yy); }
+  X.stroke(); X.restore();
+}
+THEMES.editor = {
+  font: 'InterX', fontScale: .92, glowScale: .5,
+  palette: {
+    bg: '#13151b', grid: '#1a1d25', panel: 'rgba(24,26,34,0.97)', ink: '#e4e6ee', dim: '#6c7389', grey: '#2c303c',
+    purple: '#c792ea', green: '#9ece6a', blue: '#7aa2f7', orange: '#ff9e64', red: '#f7768e', yellow: '#e0af68', cyan: '#7dcfff',
+  },
+  scrim: 'rgba(19,21,27,.94)',
+  everyDay: '// YOU DO THIS EVERY DAY',
+  bg(t) {
+    X.fillStyle = C.bg; X.fillRect(0, 0, W, H);
+    X.fillStyle = '#171a21'; X.fillRect(0, 0, 70, H);
+    for (let i = 0, y = 190; y < 1840; i++, y += 46) text(String(i + 1), 52, y, { size: 18, font: 'Mono', color: '#3a4052', align: 'right' });
+    // minimap strip
+    X.fillStyle = '#171a21'; X.fillRect(W - 46, 170, 46, 1680);
+    for (let i = 0; i < 70; i++) { X.fillStyle = ['#2b3040', '#3b3352', '#2f3d2c'][i % 3]; X.fillRect(W - 40, 180 + i * 24, 8 + rnd(i) * 28, 8); }
+    const vy = 180 + ((t * 18) % 1500); X.fillStyle = 'rgba(122,162,247,.10)'; X.fillRect(W - 46, vy, 46, 160);
+  },
+  header(t) {
+    X.fillStyle = '#0f1116'; X.fillRect(0, 0, W, 170);
+    const tabs = [['main.rattle', C.orange], ['proof.antt', C.purple], ['README.md', C.blue]];
+    let x = 70;
+    tabs.forEach(([n, col], i) => {
+      const w = measure(n, 24, 'Mono') + 80, act = i === 0;
+      X.fillStyle = act ? C.bg : '#16181f'; X.fillRect(x, 90, w, 80);
+      if (act) { X.fillStyle = col; X.fillRect(x, 90, w, 4); }
+      X.beginPath(); X.arc(x + 26, 130, 7, 0, 7); X.fillStyle = col; X.fill();
+      text(n, x + 44, 131, { size: 24, font: 'Mono', color: act ? C.ink : C.dim, align: 'left' });
+      x += w + 4;
+    });
+    text(`devtraps › ep${EP.num} › rattle`, 80, 50, { size: 22, font: 'Mono', color: C.dim, align: 'left' });
+    text('@im.devtraps', W - 40, 50, { size: 24, font: 'Mono', color: C.dim, align: 'right' });
+  },
+  title(lines, t, tc) {
+    if (!lines) return;
+    const total = lines.reduce((a, l) => a + l.segs.reduce((b, [s]) => b + s.length, 0), 0);
+    const shown = t < .05 ? total : Math.floor((t - tc) * 55);
+    const size = 64, lh = 82, y0 = 250;
+    let used = 0, cx = 0, cy = 0, cs = size;
+    lines.forEach((l, i) => {
+      const y = y0 + i * lh;
+      const tw = l.segs.reduce((a, [s]) => a + measure(s, size), 0) + measure('// ', size, 'Mono');
+      const fs = tw > 900 ? size * 900 / tw : size;
+      let x = 100; text('//', x, y, { size: fs, font: 'Mono', color: C.dim, align: 'left' }); x += measure('// ', fs, 'Mono');
+      l.segs.forEach(([s, col]) => {
+        const n = clamp(shown - used, 0, s.length); used += s.length;
+        const vis = s.slice(0, n);
+        if (n > 0 || used - s.length === 0) { text(vis, x, y, { size: fs, color: col || C.ink, align: 'left', glow: col && col !== C.ink ? 10 : 0 }); }
+        if (n > 0) { cx = x + measure(vis, fs); cy = y; cs = fs; }
+        x += measure(s, fs);
+      });
+    });
+    if (shown < total || Math.floor(t * 2.5) % 2) { X.fillStyle = C.blue; X.fillRect(cx + 6, cy - cs * .45, 5, cs * .9); }
+  },
+  captions(t) {
+    const g = groupAt(groupsOf(4), t); if (!g) return;
+    const size = 46, y = 1185, sp = measure(' ', size, 'Mono');
+    const ws = g.words.map(q => measure(q.w.toUpperCase(), size, 'Mono'));
+    const tw = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1), fit = Math.min(1, 860 / tw);
+    const k = pop(t, g.s - .05, .22);
+    scaled(W / 2, y, (.9 + .1 * k) * fit, () => {
+      const x0 = W / 2 - tw / 2 - 90, w = tw + 130;
+      rr(x0, y - 46, w, 92, 12); X.fillStyle = '#1f222c'; X.fill(); X.lineWidth = 2; X.strokeStyle = '#3b4154'; X.stroke();
+      rr(x0 + 16, y - 22, 44, 44, 8); X.fillStyle = C.purple; X.fill();
+      text('ƒ', x0 + 38, y + 2, { size: 32, font: 'Mono', color: '#13151b' });
+      let x = W / 2 - tw / 2 + 30;
+      g.words.forEach((q, i) => {
+        const on = t >= q.s - .03, key = isKey(q.w);
+        if (on && key) { rr(x - 6, y - 30, ws[i] + 12, 60, 6); X.fillStyle = 'rgba(224,175,104,.16)'; X.fill(); }
+        text(q.w.toUpperCase(), x, y + 2, { size, font: 'Mono', align: 'left', color: key ? C.yellow : C.ink, alpha: on ? 1 : .3 });
+        x += ws[i] + sp;
+      });
+    });
+  },
+  steps(t) {
+    const vis = eOut(p(t, INTRO_END - .2, .5)); if (vis <= 0) return;
+    const { S, active, done } = stepState(t);
+    const lit = S.filter(s => t >= s.t).length;
+    alpha(vis, () => {
+      const x = 90, y = 1265, w = 900, h = 90 + S.length * 72;
+      rr(x, y, w, h, 14); X.fillStyle = '#171a21'; X.fill(); X.lineWidth = 2; X.strokeStyle = C.grey; X.stroke();
+      text('PROOF OBLIGATIONS', x + 30, y + 42, { size: 24, font: 'Mono', color: C.dim, align: 'left', spacing: 2 });
+      text(done ? 'ALL CHECKED ✓' : `${lit}/${S.length}`, x + w - 30, y + 42, { size: 24, font: 'Mono', color: done ? C.green : C.dim, align: 'right' });
+      S.forEach((s, i) => {
+        const yy = y + 100 + i * 72, on = t >= s.t, act = i === active && !done;
+        const k = pop(t, s.t, .4);
+        if (act) { X.fillStyle = 'rgba(122,162,247,.10)'; X.fillRect(x + 4, yy - 32, w - 8, 64); X.fillStyle = s.color; X.fillRect(x + 4, yy - 32, 5, 64); }
+        if (on && !act) scaled(x + 50, yy, k, () => check(x + 50, yy, .7, C.green));
+        else if (act) { X.save(); X.translate(x + 50, yy); X.rotate(t * 6); X.strokeStyle = s.color; X.lineWidth = 5; X.beginPath(); X.arc(0, 0, 14, 0, 4.5); X.stroke(); X.restore(); }
+        else { X.beginPath(); X.arc(x + 50, yy, 13, 0, 7); X.strokeStyle = C.grey; X.lineWidth = 3; X.stroke(); }
+        text(s.label, x + 95, yy + 2, { size: 34, color: on ? C.ink : C.dim, align: 'left' });
+        text(s.note, x + w - 30, yy + 2, { size: 22, font: 'Mono', color: on ? s.color : '#454b5e', align: 'right' });
+      });
+    });
+  },
+  enter(t, sc, draw) {
+    const k = eOut(p(t, sc.t0, .3));
+    X.save(); X.globalAlpha = clamp(k * 1.5); X.translate((1 - k) * 60, 0); draw(); X.restore();
+    if (k < 1) { X.fillStyle = C.blue; X.globalAlpha = 1 - k; X.fillRect(70, 450, (W - 116) * k, 4); X.globalAlpha = 1; }
+  },
+  overlay(t) {
+    X.fillStyle = '#1b2a4a'; X.fillRect(0, H - 62, W, 62);
+    const busy = Math.floor(t * 2) % 2;
+    text(`${busy ? '◐' : '◓'} AnTT: checking proofs`, 30, H - 30, { size: 22, font: 'Mono', color: '#c0caf5', align: 'left' });
+    text('Rattle  ·  UTF-8  ·  @im.devtraps', W - 30, H - 30, { size: 22, font: 'Mono', color: '#c0caf5', align: 'right' });
+  },
+};
+
+// ---- EDITOR: the AI's code passes one test, a red squiggle asks if it's correct, "Checked by: 0 people", then `rattle build` starts proving
+THEMES.editor.intro = function (t, I, ph) {
+  const proving = t >= ph.find;
+  alpha(eOut(p(t, ph.ask, .25)), () => {
+    edPanel(90, 470, 900, 400, 'ai_output.rs', C.grey);
+    const lines = [
+      [['fn ', C.purple], ['sort', C.blue], ['(v: &mut Vec<i32>) {', C.ink]],
+      [['  for ', C.purple], ['i ', C.ink], ['in ', C.purple], ['0..v.len() {', C.ink]],
+      [['    // ... 97 more lines', C.dim]],
+      [['  }', C.ink]],
+      [['}', C.ink]],
+    ];
+    lines.forEach((l, i) => edCode(l, 130, 560 + i * 52, 30));
+    text('✓ 1 test passed', 130, 830, { size: 28, font: 'Mono', color: C.green, align: 'left' });
+    // squiggle + hover question
+    const qa = fade(t, ph.ask + .2, .25);
+    alpha(qa, () => {
+      edSquiggle(130, 610, 585, C.red, t);
+      rr(470, 600, 500, 170, 12); X.fillStyle = '#262a36'; X.fill(); X.lineWidth = 2; X.strokeStyle = C.red; X.stroke();
+      I.question.forEach(([s, col, size], i) => text(typed(s, t, ph.ask + .35 + i * .35, 30), 500, 650 + i * 70, { size: size || 52, color: col || C.ink, align: 'left' }));
+    });
+  });
+  if (t >= ph.nobody) {
+    const k = pop(t, ph.nobody, .35);
+    scaled(540, 950, k, () => {
+      rr(220, 905, 640, 90, 45); X.fillStyle = '#20232d'; X.fill(); X.lineWidth = 3; X.strokeStyle = C.red; X.stroke();
+      text('Checked by: 0 people', 540, 952, { size: 40, font: 'InterX', color: C.red });
+    });
+    stamp(I.stamp, 540, 1060, proving ? 0 : p(t, ph.nobody + .35, .3), C.red, { size: 48, rot: -4 });
+  }
+  if (proving) {
+    const f = clamp((t - ph.find) / Math.max(.5, ph.end - ph.find));
+    alpha(fade(t, ph.find, .2), () => {
+      rr(90, 1015, 900, 110, 12); X.fillStyle = '#0d0f14'; X.fill(); X.lineWidth = 2; X.strokeStyle = C.green; X.stroke();
+      text('$ rattle build', 120, 1048, { size: 26, font: 'Mono', color: C.green, align: 'left' });
+      X.fillStyle = '#20232d'; X.fillRect(120, 1078, 700, 22); X.fillStyle = C.green; X.fillRect(120, 1078, 700 * f, 22);
+      text(`proving… ${Math.round(f * 100)}%`, 960, 1090, { size: 24, font: 'Mono', color: C.green, align: 'right' });
+    });
+  }
+};
+THEMES.editor.introFx = function (ph, I) {
+  fx(ph.ask, { sfx: 'ding', gain: .5 });
+  I.question.forEach(([s], i) => { for (let k = 0; k < s.length / 30; k += .1) fx(ph.ask + .35 + i * .35 + k, { sfx: 'type', gain: .3 }); });
+  fx(ph.nobody, { sfx: 'buzz', gain: .6 }); fx(ph.nobody + .35, { sfx: 'boom', shake: 8, gain: .7 });
+  if (ph.find < ph.end) fx(ph.find, { sfx: 'riser', gain: .6 });
+};

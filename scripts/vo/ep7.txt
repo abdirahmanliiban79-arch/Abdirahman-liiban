@@ -1,0 +1,17 @@
+Your AI writes a hundred lines of code. It runs. But is it actually correct? Almost nobody checks. Anthropic just released a language that makes code prove it.
+
+It's called Rattle. Free on GitHub, Apache license, and it looks like Rust. Anthropic's reason: when AI writes most of the code, tests aren't enough. You need proof.
+
+Every function makes a promise. Requires: what must be true before it runs. Ensures: what's true after. A checker called AnTT verifies the proof. No proof, no build.
+
+Proofs are slow to write, so AI helps. Anthropic ships two skills for your AI tool. AI writes, AnTT checks.
+
+And the compiler proves it kept your program's meaning all the way down to machine code.
+
+The release includes a verified zlib, a verified ray tracer, over 230,000 math theorems checked, and an x86 model that boots Linux and runs Doom.
+
+To try it: x86 Linux, 32 gigs of memory, and a four to six hour first build. No Mac or Windows.
+
+Here's the trap. A proof only checks the promise. Wrong promise, wrong code, perfectly proven. And Anthropic says it's a research preview: unmaintained, unaudited. Don't use it in production.
+
+AI writes the code. AI helps with the proof. A checker says yes or no. Next time your AI writes a hundred lines, would you want proof? Yes or no.

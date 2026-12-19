@@ -194,6 +194,30 @@ elif STYLE == 'blueprint':
             f = chord[(e * 3) % 4] * 4
             n = int(.5 * SR); tt = np.arange(n) / SR
             add(music, np.sin(2 * np.pi * f * tt) * env(n, .002, .4, 5), t0 + e * beat / 2, .05)
+elif STYLE == 'editor':
+    # late-night coding lo-fi: 84 BPM, electric-piano 7th chords with tremolo, rim clicks, round sub bass
+    BPM = 84; beat = 60 / BPM; bar = 4 * beat
+    prog = [(43.65, [174.6, 220.0, 261.6, 329.6]), (55.0, [220.0, 261.6, 329.6, 392.0]), (36.71, [146.8, 174.6, 220.0, 261.6]), (49.0, [196.0, 246.9, 293.7, 349.2])]
+    def epiano(freqs, length):
+        n = int(length * SR); t = np.arange(n) / SR
+        s = sum(np.sin(2 * np.pi * f * t) + .25 * np.sin(2 * np.pi * f * 3.01 * t) * np.exp(-t * 6) for f in freqs) / len(freqs)
+        return s * (1 + .25 * np.sin(2 * np.pi * 4.5 * t)) * env(n, .005, length, 2.5)
+    def rim():
+        n = int(.06 * SR); t = np.arange(n) / SR
+        return (np.sin(2 * np.pi * 1700 * t) + .5 * rng.standard_normal(n)) * env(n, .0005, .03, 8) * .5
+    SK, RM, HC = soft_kick(), rim(), hat()
+    nbars = int(DUR / bar) + 1
+    for b in range(nbars):
+        t0 = b * bar; root, chord = prog[b % 4]
+        add(music, epiano(chord, beat * 2.2), t0, .16)
+        add(music, epiano(chord, beat * 1.6), t0 + beat * 2.5, .10)
+        for q in range(4):
+            tq = t0 + q * beat
+            if q in (0, 2): add(music, SK, tq + (beat * .5 if q == 2 and b % 2 else 0), .45)
+            if q in (1, 3): add(music, RM, tq, .30)
+            add(music, bass(root, beat * .8), tq, .20 if q % 2 == 0 else .12)
+        for e in range(8):
+            add(music, HC, t0 + e * beat / 2 + (beat * .08 if e % 2 else 0), .07 if e % 2 else .10)
 else:
     # A minor - F - C - G
     prog = [(55.0, [220, 261.6, 329.6]), (43.65, [174.6, 220, 261.6]), (65.41, [261.6, 329.6, 392]), (49.0, [196, 246.9, 293.7])]
@@ -309,7 +333,7 @@ def s_riser():
 
 LIB = dict(pop2=s_pop2(), thud=s_thud(), riser=s_riser(), whoosh=s_whoosh(), pop=s_pop(), tick=s_tick(), tap=s_tap(), boom=s_boom(), glitch=s_glitch(), cash=s_cash(),
            ding=s_ding(), alarm=s_alarm(), buzz=s_buzz(), type=s_type(), sparkle=s_sparkle())
-SWAP = {'chat': {'whoosh': 'pop2', 'boom': 'thud'}, 'cinema': {'whoosh': 'riser', 'pop': 'tick'}, 'terminal': {'whoosh': 'glitch', 'pop': 'tick'}, 'travel': {'whoosh': 'pop2', 'boom': 'thud'}, 'blueprint': {'whoosh': 'sparkle'}}.get(STYLE, {})
+SWAP = {'chat': {'whoosh': 'pop2', 'boom': 'thud'}, 'cinema': {'whoosh': 'riser', 'pop': 'tick'}, 'terminal': {'whoosh': 'glitch', 'pop': 'tick'}, 'travel': {'whoosh': 'pop2', 'boom': 'thud'}, 'blueprint': {'whoosh': 'sparkle'}, 'editor': {'whoosh': 'type'}}.get(STYLE, {})
 for e in tm['sfx']:
     kind = SWAP.get(e['type'], e['type']); snd = LIB[kind]
     lead = {'whoosh': .12, 'riser': .5}.get(kind, 0)  # whoosh/riser peak on the cut

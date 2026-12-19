@@ -29,6 +29,7 @@ The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.tx
 | 4 | Card approved abroad | Hodan | **travel**: light paper look, boarding-pass header, tape-label captions, steps as a flight route with a moving plane, stamp-in cuts, plucked-guitar groove | `video/out/devtraps-ep4-card-approved-abroad.mp4` |
 | 5 | Charged twice | Amina | **neon**: the original marker + neon whiteboard look | `video/out/devtraps-ep5-charged-twice-v2.mp4` |
 | 6 | Photo can't unlock Face ID | Yuki | **blueprint**: blue grid, HUD brackets, scan-line wipe cuts, `SCAN %` step panel, redacted-then-revealed captions, ambient pulse | `video/out/devtraps-ep6-photo-face-id.mp4` |
+| 7 | Anthropic's Rattle language (news, 19 Dec 2026) | none | **editor**: dark code editor, file tabs, line-number gutter, titles typed as `//` comments with a cursor, captions in an autocomplete popup, steps as a PROOF OBLIGATIONS panel, status bar, tab-switch cuts, lo-fi electric-piano beat. Intro: the AI's code passes 1 test, a red squiggle asks IS IT ACTUALLY CORRECT?, "Checked by: 0 people", then `rattle build` starts proving. About 94 s, Kokoro am_michael at speed 1.08 | `video/out/devtraps-ep7-anthropic-rattle.mp4` |
 
 ### How a video is built
 
@@ -38,6 +39,8 @@ The final voiceover text for each episode is in `scripts/vo/ep1.txt` … `ep6.tx
     ffmpeg -i ep1/vo.mp3 -ar 44100 -ac 1 ep1/vo.wav   # vo.wav is not committed; rebuild it from vo.mp3 (all six episodes)
     python3 tools/kokoro_vo.py ep3 am_michael      # free voice: scripts/vo/ep3.txt -> ep3/vo_raw.wav + words.json
     node render.js ep1 --preview 10,40,90   # stills in ep1/build/
+    node render-node.js ep7 --preview 5,30  # same engine without a browser (npm i @napi-rs/canvas), for machines where Chromium can't be installed
+    KOKORO_SPEED=1.08 python3 tools/kokoro_vo.py ep7 am_michael   # optional speed, default 1.0
     node render.js ep1                       # ep1/build/video.mp4
     python3 audio.py ep1                     # music + sfx + voice -> ep1/build/mix.wav
     ffmpeg -i ep1/build/video.mp4 -i ep1/build/mix.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out/ep1.mp4
@@ -230,3 +233,15 @@ Format reference: KodeKloud's system design explainer (Mysocial idea 3081, forma
 ## Posting order
 
 EP 5 → EP 3 → EP 4 → EP 1 → EP 6 → EP 2. EP 5 has the strongest "this happened to me" hook and the most developer-save value.
+
+---
+
+## EP 7: Rattle, code that has to prove it works (news episode)
+
+**Cover:** CODE THAT HAS TO PROVE IT WORKS
+**Steps:** 1 RATTLE · 2 PROMISES · 3 PROOF · 4 DOWN TO BYTES · 5 THE CATCH
+**Voiceover:** `scripts/vo/ep7.txt`
+
+**Caption:** Anthropic just released a programming language where your code has to PROVE it works 🦀✅ #devtraps
+**Hashtags:** #anthropic #rattle #programming #ai #rust #formalverification #softwareengineering #coding #techexplained #devtraps
+**Pinned comment:** Dev notes: Rattle is a Rust-like, dependently typed language from Anthropic (github.com/anthropics/rattle, Apache 2.0). Functions carry requires/ensures contracts written in AnTT, Anthropic's proof assistant; contracts become proof obligations checked at compile time, and the verified backends prove they keep the program's meaning down to x86 Linux machine code (source to MIR is still trusted; proofs end at a model of x86 and Linux). Two Agent Skills in skills/ let an AI model help write code and proofs. Release: verified zlib, verified ray tracer, 230,000+ Mathlib theorems checked, an x86 model that boots Linux and runs Doom. Needs x86-64 Linux, 32 GB RAM to build, first build 4 to 6 h on 12 cores. Research preview: not maintained, not security audited, known holes, not for production.

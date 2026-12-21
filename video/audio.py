@@ -218,7 +218,7 @@ elif STYLE == 'editor':
             add(music, bass(root, beat * .8), tq, .20 if q % 2 == 0 else .12)
         for e in range(8):
             add(music, HC, t0 + e * beat / 2 + (beat * .08 if e % 2 else 0), .07 if e % 2 else .10)
-elif STYLE == 'chalk':
+elif STYLE in ('chalk', 'sketch'):
     # hype classroom bounce: 126 BPM, four-on-the-floor kick, claps, off-beat open hats, bright major plucks + bass
     BPM = 126; beat = 60 / BPM; bar = 4 * beat
     prog = [(65.41, [261.6, 329.6, 392.0]), (49.0, [196.0, 246.9, 293.7]), (55.0, [220.0, 261.6, 329.6]), (43.65, [174.6, 220.0, 261.6])]
@@ -373,7 +373,7 @@ def s_erase():
 
 LIB = dict(scribble=s_scribble(), chalk=s_chalk(), erase=s_erase(), pop2=s_pop2(), thud=s_thud(), riser=s_riser(), whoosh=s_whoosh(), pop=s_pop(), tick=s_tick(), tap=s_tap(), boom=s_boom(), glitch=s_glitch(), cash=s_cash(),
            ding=s_ding(), alarm=s_alarm(), buzz=s_buzz(), type=s_type(), sparkle=s_sparkle())
-SWAP = {'chat': {'whoosh': 'pop2', 'boom': 'thud'}, 'cinema': {'whoosh': 'riser', 'pop': 'tick'}, 'terminal': {'whoosh': 'glitch', 'pop': 'tick'}, 'travel': {'whoosh': 'pop2', 'boom': 'thud'}, 'blueprint': {'whoosh': 'sparkle'}, 'editor': {'whoosh': 'type'}, 'chalk': {'whoosh': 'erase'}}.get(STYLE, {})
+SWAP = {'chat': {'whoosh': 'pop2', 'boom': 'thud'}, 'cinema': {'whoosh': 'riser', 'pop': 'tick'}, 'terminal': {'whoosh': 'glitch', 'pop': 'tick'}, 'travel': {'whoosh': 'pop2', 'boom': 'thud'}, 'blueprint': {'whoosh': 'sparkle'}, 'editor': {'whoosh': 'type'}, 'chalk': {'whoosh': 'erase'}, 'sketch': {'chalk': 'pop'}}.get(STYLE, {})
 for e in tm['sfx']:
     kind = SWAP.get(e['type'], e['type']); snd = LIB[kind]
     lead = {'whoosh': .12, 'riser': .5}.get(kind, 0)  # whoosh/riser peak on the cut

@@ -10,14 +10,14 @@ const { createCanvas, GlobalFonts } = require('@napi-rs/canvas');
 
 const ep = process.argv[2];
 const ROOT = __dirname, DIR = path.join(ROOT, ep), ENG = path.join(ROOT, 'engine');
-const FPS = 30;
+const FPS = +(process.env.FPS || 30), CRF = process.env.CRF || '17', PRESET = process.env.PRESET || 'medium';
 fs.mkdirSync(path.join(DIR, 'build'), { recursive: true });
 const words = JSON.parse(fs.readFileSync(path.join(DIR, 'words.json')));
 fs.writeFileSync(path.join(DIR, 'words.js'), 'window.WORDS=' + JSON.stringify(words) + ';');
 
 // fonts: same family names as engine/page.html
 [['PermanentMarker.woff2', 'Marker'], ['Inter-ExtraBold.otf', 'InterX'], ['Inter-Bold.otf', 'InterB'], ['JetBrainsMono-Bold.ttf', 'Mono'],
- ['Bebas.woff2', 'Bebas'], ['Fredoka.woff2', 'Fredoka'], ['VT323.woff2', 'VT323'], ['Archivo.woff2', 'Archivo'], ['Orbitron.woff2', 'Orbitron'], ['CabinSketch-Bold.ttf', 'Chalk'], ['GochiHand.ttf', 'Hand']]
+ ['Bebas.woff2', 'Bebas'], ['Fredoka.woff2', 'Fredoka'], ['VT323.woff2', 'VT323'], ['Archivo.woff2', 'Archivo'], ['Orbitron.woff2', 'Orbitron'], ['CabinSketch-Bold.ttf', 'Chalk'], ['GochiHand.ttf', 'Hand'], ['ShantellSans-Bold.ttf', 'Sketch']]
   .forEach(([f, n]) => GlobalFonts.registerFromPath(path.join(ENG, 'fonts', f), n));
 
 const canvas = createCanvas(1080, 1920);
@@ -56,7 +56,7 @@ vm.runInContext('bootEpisode()', ctx);
 
   const frames = Math.ceil(info.dur * FPS);
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '1080x1920', '-framerate', String(FPS), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', path.join(DIR, 'build/video.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF, ...(process.env.TUNE ? ['-tune', process.env.TUNE] : []), '-pix_fmt', 'yuv420p', path.join(DIR, 'build/video.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now();
   for (let f = 0; f < frames; f++) {
     ctx.render(f / FPS);

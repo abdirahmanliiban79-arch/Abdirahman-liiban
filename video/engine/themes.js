@@ -926,6 +926,7 @@ THEMES.editor.introFx = function (ph, I) {
 function mkCanvas(w, h) { if (typeof makeCanvas !== 'undefined') return makeCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 const _chalkPat = {};
 function chalkPat(col) {
+  if (TH.flat) return col;
   if (_chalkPat[col]) return _chalkPat[col];
   const S = 256, c = mkCanvas(S, S), g = c.getContext('2d');
   g.fillStyle = col; g.fillRect(0, 0, S, S);
@@ -978,7 +979,7 @@ function chalkStroke(pts, prog, col, w = 7) {
     else { const f = (target - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); tip = [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; X.lineTo(tip[0], tip[1]); break; }
   }
   X.stroke();
-  X.globalAlpha *= .4; X.lineWidth = w * .5; X.translate(2, -1.5); X.stroke();
+  if (!TH.flat) { X.globalAlpha *= .4; X.lineWidth = w * .5; X.translate(2, -1.5); X.stroke(); }
   X.restore();
   if (prog < 1) _setTip(tip[0], tip[1]);
 }
@@ -988,7 +989,7 @@ function chalkDraw(paths, t, t0, dur, col, w = 7) {
   paths.forEach((pts, i) => chalkStroke(pts, clamp(k * n - i), Array.isArray(col) ? col[i % col.length] : col, w));
 }
 function chalkText(s, x, y, o = {}) {
-  const size = o.size || 60, font = o.font || 'Chalk', col = o.color || C.ink, align = o.align || 'center';
+  const size = o.size || 60, font = o.font === 'Hand' ? (TH.small || 'Hand') : (o.font || DISPLAY), col = o.color || C.ink, align = o.align || 'center';
   const w = measure(s, size, font);
   const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   const k = o.t0 === undefined ? 1 : D(o.t, o.t0, o.dur || Math.max(.25, s.length / 26));
@@ -1026,18 +1027,24 @@ function chalkCount(target, x, y, o, t, t0, dur = 1.1) {
   const k = eOut(p(t, t0, dur)); if (t < t0) return;
   const v = Math.round(target * k);
   const s = o.fmt ? o.fmt(v, k) : v.toLocaleString('en-US');
+  const fin = o.fmt ? o.fmt(target, 1) : target.toLocaleString('en-US'), fw = measure(fin, o.size || 110, o.font || DISPLAY), fit = Math.min(1, 900 / fw);
+  if (fit < 1) { X.save(); X.translate(x, y); X.scale(fit, fit); X.translate(-x, -y); }
   scaled(x, y, 1 + .12 * (1 - k) + (k >= 1 ? .05 * Math.max(0, 1 - (t - t0 - dur) * 4) : 0), () => chalkText(s, x, y, { size: o.size || 110, color: o.color || C.yellow, font: o.font }));
+  if (fit < 1) X.restore();
 }
 function chalkStamp(s, x, y, a, col, o = {}) {
   if (a <= 0) return;
+  if (TH.sticky) return TH.sticky(s, x, y, a, col, o);
   const k = clamp(a), sc = lerp(1.9, 1, eOut(k)), size = o.size || 70;
   X.save(); X.globalAlpha *= clamp(k * 3); X.translate(x, y); X.rotate((o.rot ?? -6) * Math.PI / 180); X.scale(sc, sc);
-  const w = measure(s, size, 'Chalk') + 60, h = size * 1.4;
+  const w = measure(s, size, DISPLAY) + 60, h = size * 1.4;
   chalkStroke(rectP(-w / 2, -h / 2, w, h, 5), 1, col, 8);
   chalkText(s, 0, 4, { size, color: col });
   X.restore();
 }
-function chalkBox(x, y, w, h, col, t, t0, dur = .5, seed = 2) { chalkStroke(rectP(x, y, w, h, seed), D(t, t0, dur), col, 6); }
+function chalkBox(x, y, w, h, col, t, t0, dur = .5, seed = 2) {
+  if (TH.flat && D(t, t0, dur) > 0) { X.save(); X.globalAlpha *= clamp(D(t, t0, dur) * 3); X.fillStyle = '#ffffff'; X.fillRect(x, y, w, h); X.restore(); }
+  chalkStroke(rectP(x, y, w, h, seed), D(t, t0, dur), col, 6); }
 function scribbleUnder(x0, x1, y, col, prog, seed = 1) {
   const pts = []; for (let i = 0; i <= 20; i++) pts.push([lerp(x0, x1, i / 20), y + Math.sin(i * 1.3 + seed) * 4 + (rnd(seed + i) - .5) * 3]);
   chalkStroke(pts, prog, col, 6);
@@ -1110,12 +1117,12 @@ THEMES.chalk = {
     let dly = 0;
     lines.forEach((l, i) => {
       let size = 80;
-      const tw = l.segs.reduce((a, [s]) => a + measure(s, size, 'Chalk'), 0);
+      const tw = l.segs.reduce((a, [s]) => a + measure(s, size, DISPLAY), 0);
       if (tw > 960) size *= 960 / tw;
-      const total = l.segs.reduce((a, [s]) => a + measure(s, size, 'Chalk'), 0);
+      const total = l.segs.reduce((a, [s]) => a + measure(s, size, DISPLAY), 0);
       let x = W / 2 - total / 2; const y = y0 + i * lh;
       l.segs.forEach(([s, col]) => {
-        const ww = measure(s, size, 'Chalk'), d = Math.max(.12, s.length / 34);
+        const ww = measure(s, size, DISPLAY), d = Math.max(.12, s.length / 34);
         const st = (t < .05 || tc < .05) ? -9 : tc; // the opening cover is already on the board
         chalkText(s, x, y, { size, color: col || C.ink, align: 'left', t, t0: st + dly, dur: d });
         if (col && col !== C.ink) scribbleUnder(x, x + ww, y + size * .55, col, D(t, st + dly + d, .3), i + 2);
@@ -1215,3 +1222,111 @@ THEMES.chalk.introFx = function (ph, I) {
   fx(ph.nobody, { sfx: 'chalk', gain: .7 }); fx(ph.nobody + .45, { sfx: 'scribble', gain: .6 }); fx(ph.nobody + .8, { sfx: 'boom', shake: 12, gain: .8 });
   fx(ph.find, { sfx: 'riser', gain: .7 }); fx(ph.find + .1, { sfx: 'scribble', gain: .6 });
 };
+
+
+// ---------------------------------------------------------------- SKETCH (EP8 board cut: clean digital whiteboard, tldraw-like)
+// White canvas with a dot grid, crisp hand-drawn strokes, a cursor drawing each line, sticky notes, highlighter captions,
+// camera pans across the canvas between scenes. Reuses the chalk drawing helpers in flat mode.
+const SK = { dy: 150, s: 1.06 }; // the drawing area is scaled up and moved down, since this cut has no step list
+function _skTint(hex, k) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r + (255 - r) * k)},${Math.round(g + (255 - g) * k)},${Math.round(b + (255 - b) * k)})`; }
+function _skPill(x, y, w, h) {
+  X.save(); X.shadowColor = 'rgba(0,0,0,.14)'; X.shadowBlur = 18; X.shadowOffsetY = 4;
+  X.beginPath(); X.roundRect(x, y, w, h, h / 2.6); X.fillStyle = '#ffffff'; X.fill(); X.restore();
+}
+function _skIcon(kind, x, y, col) {
+  X.save(); X.strokeStyle = col; X.fillStyle = col; X.lineWidth = 4; X.lineCap = 'round'; X.lineJoin = 'round'; X.beginPath();
+  if (kind === 'select') { X.moveTo(x - 9, y - 15); X.lineTo(x - 9, y + 13); X.lineTo(x - 2, y + 6); X.lineTo(x + 4, y + 17); X.lineTo(x + 9, y + 14); X.lineTo(x + 3, y + 4); X.lineTo(x + 12, y + 4); X.closePath(); X.stroke(); }
+  if (kind === 'hand') { [-9, -3, 3, 9].forEach((dx, i) => { X.moveTo(x + dx, y + 6); X.lineTo(x + dx, y - 12 + Math.abs(i - 1.5) * 3); }); X.moveTo(x - 12, y + 2); X.quadraticCurveTo(x - 10, y + 18, x + 2, y + 18); X.quadraticCurveTo(x + 12, y + 18, x + 12, y + 4); X.stroke(); }
+  if (kind === 'draw') { X.moveTo(x - 13, y + 13); X.lineTo(x + 9, y - 9); X.lineTo(x + 13, y - 5); X.lineTo(x - 9, y + 17); X.closePath(); X.moveTo(x - 13, y + 13); X.lineTo(x - 15, y + 19); X.lineTo(x - 9, y + 17); X.stroke(); }
+  if (kind === 'eraser') { X.moveTo(x - 14, y + 6); X.lineTo(x + 2, y - 12); X.lineTo(x + 14, y); X.lineTo(x - 2, y + 16); X.closePath(); X.moveTo(x - 6, y - 2); X.lineTo(x + 6, y + 10); X.stroke(); }
+  if (kind === 'arrow') { X.moveTo(x - 13, y + 13); X.lineTo(x + 13, y - 13); X.moveTo(x + 1, y - 13); X.lineTo(x + 13, y - 13); X.lineTo(x + 13, y - 1); X.stroke(); }
+  if (kind === 'text') { X.moveTo(x - 12, y - 13); X.lineTo(x + 12, y - 13); X.moveTo(x, y - 13); X.lineTo(x, y + 15); X.stroke(); }
+  if (kind === 'note') { X.moveTo(x - 14, y - 14); X.lineTo(x + 14, y - 14); X.lineTo(x + 14, y + 4); X.lineTo(x + 4, y + 14); X.lineTo(x - 14, y + 14); X.closePath(); X.moveTo(x + 14, y + 4); X.lineTo(x + 4, y + 4); X.lineTo(x + 4, y + 14); X.stroke(); }
+  if (kind === 'rect') { X.roundRect(x - 14, y - 12, 28, 24, 4); X.stroke(); }
+  X.restore();
+}
+function _skScene(fn) { X.save(); X.translate(540, 780 + SK.dy); X.scale(SK.s, SK.s); X.translate(-540, -780); fn(); X.restore(); }
+THEMES.sketch = {
+  font: 'Sketch', fontScale: 1, glowScale: 0, flat: true, small: 'Sketch',
+  palette: {
+    bg: '#f8f9fa', grid: '#d6d9de', panel: 'rgba(0,0,0,0)', ink: '#1d1d1d', dim: '#6e747c', grey: '#b4b9c0',
+    yellow: '#e8920c', pink: '#e64980', blue: '#4465e9', cyan: '#0c8599', green: '#099268', orange: '#f76707', red: '#e03131', purple: '#ae3ec9',
+  },
+  scrim: 'rgba(248,249,250,.94)',
+  everyDay: 'A song you\'ve never heard...',
+  bg(t) {
+    TIP = null;
+    X.fillStyle = C.bg; X.fillRect(0, 0, W, H);
+    let dx = 0;
+    if (t >= INTRO_END && SC.length) { const sc = sceneAt(t), i = SC.indexOf(sc); if (i > 0) dx = -((eInOut(p(t, sc.t0, .45)) * W * 1.2 * SK.s) % 36); }
+    X.fillStyle = C.grid;
+    for (let y = 18; y < H; y += 36) for (let x = 18 + dx; x < W + 36; x += 36) X.fillRect(x - 2, y - 2, 4, 4);
+  },
+  header(t) {
+    _skPill(28, 34, 360, 70);
+    [0, 1, 2].forEach(i => { X.fillStyle = C.ink; X.fillRect(56, 56 + i * 11, 26, 4); });
+    text(`DevTraps #${EP.num}`, 104, 70, { size: 30, font: 'Sketch', color: C.ink, align: 'left' });
+    text('▾', 360, 72, { size: 24, font: 'InterB', color: C.dim });
+    const hw = measure('@im.devtraps', 28, 'Sketch') + 50; _skPill(W - 28 - hw, 34, hw, 70);
+    text('@im.devtraps', W - 28 - hw / 2, 70, { size: 28, font: 'Sketch', color: C.ink });
+    const tools = ['select', 'hand', 'draw', 'eraser', 'arrow', 'text', 'note', 'rect'], tw = tools.length * 82 + 24, tx = W / 2 - tw / 2, ty = 1772;
+    _skPill(tx, ty, tw, 100);
+    tools.forEach((k, i) => {
+      const cx = tx + 12 + 41 + i * 82, cy = ty + 50, act = k === 'draw';
+      if (act) { X.beginPath(); X.roundRect(cx - 34, cy - 34, 68, 68, 16); X.fillStyle = C.blue; X.fill(); }
+      _skIcon(k, cx, cy, act ? '#ffffff' : '#3b3f45');
+    });
+    // everything after this (intro, scenes) lives on the scaled canvas
+    X.translate(540, 780 + SK.dy); X.scale(SK.s, SK.s); X.translate(-540, -780);
+  },
+  title(lines, t, tc) { X.save(); X.setTransform(1, 0, 0, 1, 0, 0); THEMES.chalk.title(lines, t, tc); X.restore(); },
+  captions(t) {
+    const g = groupAt(groupsOf(3), t); if (!g) return;
+    X.save(); X.setTransform(1, 0, 0, 1, 0, 0);
+    const size = 76, y = 1470, sp = measure(' ', size, 'Sketch');
+    const ws = g.words.map(q => measure(q.w.replace(/[,]$/, ''), size, 'Sketch'));
+    const tw = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1), fit = Math.min(1, 940 / tw);
+    const k = pop(t, g.s - .05, .25);
+    scaled(W / 2, y, (.88 + .12 * k) * fit, () => {
+      let x = W / 2 - tw / 2;
+      g.words.forEach((q, i) => {
+        const on = t >= q.s - .03, key = isKey(q.w);
+        if (on && key) { const hk = D(t, q.s - .03, .2); X.save(); X.globalAlpha = .55; X.strokeStyle = '#ffd43b'; X.lineCap = 'round'; X.lineWidth = 58; X.beginPath(); X.moveTo(x - 6, y + 6); X.lineTo(x - 6 + (ws[i] + 12) * hk, y + 4); X.stroke(); X.restore(); }
+        text(q.w.replace(/[,]$/, ''), x, y, { size, font: 'Sketch', align: 'left', color: C.ink, alpha: on ? 1 : .25 });
+        x += ws[i] + sp;
+      });
+    });
+    X.restore();
+  },
+  steps() {},
+  enter(t, sc, draw) {
+    const i = SC.indexOf(sc), prev = SC[i - 1], k = eInOut(p(t, sc.t0, .45));
+    let punch = 0; (EP.punches || []).forEach(pt => { const d = t - pt; if (d >= 0 && d < .4) punch = Math.max(punch, 1 - d / .4); });
+    scaled(540, 780, 1 + .06 * eOut(punch), () => {
+      if (k < 1 && prev) {
+        X.save(); X.translate(-W * 1.2 * k, 0); prev.draw(t, prev); X.restore();
+        X.save(); X.translate(W * 1.2 * (1 - k), 0); draw(); X.restore();
+      } else draw();
+    });
+  },
+  overlay(t) {
+    if (!TIP) return;
+    X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.translate(TIP.x, TIP.y); X.scale(1.25, 1.25);
+    X.shadowColor = 'rgba(0,0,0,.25)'; X.shadowBlur = 6; X.shadowOffsetY = 2;
+    X.beginPath(); X.moveTo(0, 0); X.lineTo(0, 30); X.lineTo(8, 23); X.lineTo(13.5, 35); X.lineTo(19, 32.5); X.lineTo(13.5, 21); X.lineTo(24, 21); X.closePath();
+    X.fillStyle = '#1d1d1d'; X.fill(); X.shadowColor = 'transparent'; X.lineWidth = 2.5; X.strokeStyle = '#ffffff'; X.stroke();
+    X.restore();
+  },
+  sticky(s, x, y, a, col, o = {}) {
+    if (a <= 0) return;
+    const k = clamp(a), sc = lerp(1.35, 1, eOut(k)), size = (o.size || 70) * .82;
+    const w = measure(s, size, 'Sketch') + 80, h = size * 1.9;
+    X.save(); X.globalAlpha *= clamp(k * 3); X.translate(x, y); X.rotate((o.rot ?? -3) * Math.PI / 360); X.scale(sc, sc);
+    X.shadowColor = 'rgba(0,0,0,.18)'; X.shadowBlur = 16; X.shadowOffsetY = 8;
+    X.fillStyle = _skTint(col, .72); X.fillRect(-w / 2, -h / 2, w, h); X.shadowColor = 'transparent';
+    text(s, 0, 4, { size, font: 'Sketch', color: '#1d1d1d' });
+    X.restore();
+  },
+};
+THEMES.sketch.intro = THEMES.chalk.intro;
+THEMES.sketch.introFx = THEMES.chalk.introFx;

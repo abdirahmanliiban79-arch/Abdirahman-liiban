@@ -1,0 +1,19 @@
+Your iPhone just fired thousands of invisible dots at your face. You didn't see a single one. Here's the trick.
+
+Above your screen sits the TrueDepth camera: a dot projector, an infrared camera and a flood illuminator. When Apple launched it on iPhone X, it projected more than thirty thousand infrared dots.
+
+Those dots land on your nose, your cheeks, your eyes, and the camera reads them back as a 3D depth map of your face, plus a flat infrared photo. Infrared means it works even in total darkness.
+
+But first, it checks you're actually looking. Eyes open, attention on the screen. Eyes closed? No unlock.
+
+The dot pattern is random and unique to your phone, to block digital and physical fakes. And a neural network trained to spot spoofs stops photos and masks.
+
+Now your face becomes math. A mathematical representation, matched inside the Secure Enclave, a locked vault in the chip. It never leaves your phone.
+
+The odds a random stranger unlocks it? Less than one in a million. Touch ID? One in fifty thousand.
+
+And it learns. Grow a beard, try new makeup, it adapts.
+
+Tip: got a twin or a look-alike sibling? Apple says use a passcode. And after five failed tries, it asks for your passcode anyway.
+
+Follow DevTraps for the next trick.

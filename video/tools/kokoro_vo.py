@@ -8,7 +8,7 @@ k = Kokoro(d + 'kokoro-v1.0.onnx', d + 'voices-v1.0.bin')
 txt = open(os.path.join(ROOT, 'scripts/vo', ep + '.txt')).read()
 SAY = [('"sunflower22"', 'sunflower twenty-two'), ('SHA-256', 'S H A two fifty-six'), ('Argon2', 'Argon two'),
        ('Bcrypt', 'B-crypt'), ('Scrypt', 'S-crypt'), ('ISO 8583', 'I S O eighty-five eighty-three'), ('EMV', 'E M V'),
-       ('3D', 'three D'), ('2D', 'two D'), ('Pixel 8', 'Pixel eight'), ('iPhone', 'iPhone'),
+       ('iPhone X', 'iPhone ten'), ('TrueDepth', 'True Depth'), ('Touch ID', 'Touch I.D.'), ('3D', 'three D'), ('2D', 'two D'), ('Pixel 8', 'Pixel eight'), ('iPhone', 'iPhone'),
        ('AnTT', 'ant T'), ('x86', 'x eighty-six'), ('230,000', 'two hundred thirty thousand'), ('zlib', 'zee-lib'), ('32 gigs', 'thirty-two gigs'), ('2015', 'twenty fifteen'), ('DevTraps', 'Dev Traps')]
 def spoken(x):
     for a, b in SAY: x = x.replace(a, b)

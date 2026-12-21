@@ -17,7 +17,7 @@ fs.writeFileSync(path.join(DIR, 'words.js'), 'window.WORDS=' + JSON.stringify(wo
 
 // fonts: same family names as engine/page.html
 [['PermanentMarker.woff2', 'Marker'], ['Inter-ExtraBold.otf', 'InterX'], ['Inter-Bold.otf', 'InterB'], ['JetBrainsMono-Bold.ttf', 'Mono'],
- ['Bebas.woff2', 'Bebas'], ['Fredoka.woff2', 'Fredoka'], ['VT323.woff2', 'VT323'], ['Archivo.woff2', 'Archivo'], ['Orbitron.woff2', 'Orbitron']]
+ ['Bebas.woff2', 'Bebas'], ['Fredoka.woff2', 'Fredoka'], ['VT323.woff2', 'VT323'], ['Archivo.woff2', 'Archivo'], ['Orbitron.woff2', 'Orbitron'], ['CabinSketch-Bold.ttf', 'Chalk'], ['GochiHand.ttf', 'Hand']]
   .forEach(([f, n]) => GlobalFonts.registerFromPath(path.join(ENG, 'fonts', f), n));
 
 const canvas = createCanvas(1080, 1920);
@@ -25,6 +25,7 @@ const ctx = {
   console, Math, JSON, Map, Set, Array, Object, String, Number, Promise, Int32Array, Float32Array, Infinity, NaN, isNaN, parseInt, parseFloat,
   document: { getElementById: () => canvas, fonts: { load: () => Promise.resolve(), ready: Promise.resolve() } },
   location: { search: '?ep=' + ep },
+  makeCanvas: (w, h) => createCanvas(w, h),
 };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);

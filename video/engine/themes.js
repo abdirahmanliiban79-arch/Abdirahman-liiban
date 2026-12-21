@@ -920,3 +920,298 @@ THEMES.editor.introFx = function (ph, I) {
   fx(ph.nobody, { sfx: 'buzz', gain: .6 }); fx(ph.nobody + .35, { sfx: 'boom', shake: 8, gain: .7 });
   if (ph.find < ph.end) fx(ph.find, { sfx: 'riser', gain: .6 });
 };
+
+// ---------------------------------------------------------------- CHALK (EP8: blackboard, hand-drawn chalk)
+// Everything is drawn stroke by stroke with a chalk-grain pattern; a chalk stick follows the line being drawn.
+function mkCanvas(w, h) { if (typeof makeCanvas !== 'undefined') return makeCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const _chalkPat = {};
+function chalkPat(col) {
+  if (_chalkPat[col]) return _chalkPat[col];
+  const S = 256, c = mkCanvas(S, S), g = c.getContext('2d');
+  g.fillStyle = col; g.fillRect(0, 0, S, S);
+  const id = g.getImageData(0, 0, S, S), d = id.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = (y * S + x) * 4, n = rnd(x * 3.1 + y * 17.7), st = rnd(Math.floor(y / 3) * 7.3 + Math.floor(x / 19) * 1.9);
+    let a = .72 + .28 * n; if (n < .17) a = .12 + n; if (st < .1) a *= .5;
+    d[i + 3] = 255 * a;
+  }
+  g.putImageData(id, 0, 0);
+  return (_chalkPat[col] = X.createPattern(c, 'repeat'));
+}
+let TIP = null;
+function _setTip(x, y) {
+  if (!X.getTransform) return;
+  const m = X.getTransform(); TIP = { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
+}
+const D = (t, t0, dur) => eInOut(p(t, t0, dur));
+// hand-drawn helpers: jittered point lists
+function hl(x1, y1, x2, y2, seed = 1, amp = 2.2) {
+  const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 40)), out = [];
+  for (let i = 0; i <= n; i++) { const f = i / n, j = (i && i < n) ? (rnd(seed * 13 + i) - .5) * amp * 2 : 0; out.push([lerp(x1, x2, f) + j * .5, lerp(y1, y2, f) + j]); }
+  return out;
+}
+function poly(pts, seed = 1, closed = false) { // join corner points with jittered lines
+  const all = []; const P = closed ? [...pts, pts[0]] : pts;
+  for (let i = 1; i < P.length; i++) { const s = hl(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], seed + i); all.push(...(i > 1 ? s.slice(1) : s)); }
+  return all;
+}
+function circ(cx, cy, r, seed = 1, turn = 1.07, ry) {
+  const out = [], a0 = -2.1 + rnd(seed) * .6, n = Math.max(24, Math.ceil(r / 3)); ry = ry || r;
+  for (let i = 0; i <= n * turn; i++) { const a = a0 + i / n * Math.PI * 2, k = 1 + (rnd(seed * 7 + i * .37) - .5) * .045 + i / n * .03; out.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * ry * k]); }
+  return out;
+}
+function rectP(x, y, w, h, seed = 1) { return poly([[x - 4, y + 3], [x + w + 3, y - 2], [x + w - 2, y + h + 3], [x + 2, y + h - 1], [x - 2, y + 10]], seed); }
+function heartP(cx, cy, s) {
+  const out = [];
+  for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2; out.push([cx + s * 16 * Math.pow(Math.sin(a), 3), cy - s * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]); }
+  return out;
+}
+function chalkStroke(pts, prog, col, w = 7) {
+  if (prog <= 0 || pts.length < 2) return;
+  prog = clamp(prog);
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const target = L[L.length - 1] * prog;
+  X.save(); X.lineCap = 'round'; X.lineJoin = 'round'; X.strokeStyle = chalkPat(col); X.lineWidth = w;
+  X.beginPath(); X.moveTo(pts[0][0], pts[0][1]); let tip = pts[0];
+  for (let i = 1; i < pts.length; i++) {
+    if (L[i] <= target) { X.lineTo(pts[i][0], pts[i][1]); tip = pts[i]; }
+    else { const f = (target - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); tip = [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; X.lineTo(tip[0], tip[1]); break; }
+  }
+  X.stroke();
+  X.globalAlpha *= .4; X.lineWidth = w * .5; X.translate(2, -1.5); X.stroke();
+  X.restore();
+  if (prog < 1) _setTip(tip[0], tip[1]);
+}
+// a whole drawing: list of point-lists drawn one after another over [t0, t0+dur]
+function chalkDraw(paths, t, t0, dur, col, w = 7) {
+  const k = D(t, t0, dur), n = paths.length;
+  paths.forEach((pts, i) => chalkStroke(pts, clamp(k * n - i), Array.isArray(col) ? col[i % col.length] : col, w));
+}
+function chalkText(s, x, y, o = {}) {
+  const size = o.size || 60, font = o.font || 'Chalk', col = o.color || C.ink, align = o.align || 'center';
+  const w = measure(s, size, font);
+  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  const k = o.t0 === undefined ? 1 : D(o.t, o.t0, o.dur || Math.max(.25, s.length / 26));
+  if (k <= 0) return w;
+  X.save();
+  if (o.rot) { X.translate(x, y); X.rotate(o.rot); X.translate(-x, -y); }
+  X.globalAlpha *= (o.alpha ?? 1);
+  if (k < 1) { X.beginPath(); X.rect(x0 - 10, y - size * 1.2, (w + 20) * k, size * 2.4); X.clip(); }
+  X.font = `${size}px ${font}`; X.textAlign = 'left'; X.textBaseline = 'middle';
+  X.fillStyle = chalkPat(col); X.fillText(s, x0, y);
+  X.restore();
+  if (k < 1) _setTip(x0 + w * k, y + size * .2);
+  return w;
+}
+function chalkArrow(x1, y1, x2, y2, prog, col, o = {}) {
+  if (prog <= 0) return;
+  const bend = o.bend ?? .18, mx = (x1 + x2) / 2 - (y2 - y1) * bend, my = (y1 + y2) / 2 + (x2 - x1) * bend;
+  const pts = []; for (let i = 0; i <= 24; i++) { const f = i / 24; pts.push([(1 - f) * (1 - f) * x1 + 2 * f * (1 - f) * mx + f * f * x2, (1 - f) * (1 - f) * y1 + 2 * f * (1 - f) * my + f * f * y2]); }
+  const w = o.w || 7, k = clamp(prog / .8);
+  chalkStroke(pts, k, col, w);
+  if (prog > .8) {
+    const a = Math.atan2(y2 - pts[22][1], x2 - pts[22][0]), hk = clamp((prog - .8) / .2), hs = o.head || 30;
+    chalkStroke([[x2 - hs * Math.cos(a - .5), y2 - hs * Math.sin(a - .5)], [x2, y2], [x2 - hs * Math.cos(a + .5), y2 - hs * Math.sin(a + .5)]], hk, col, w);
+  }
+}
+function chalkStickman(x, y, s, col, t, t0, dur = .7, seed = 1) {
+  const P = [circ(x, y - 78 * s, 24 * s, seed), hl(x, y - 54 * s, x, y + 12 * s, seed), hl(x, y - 34 * s, x - 34 * s, y - 2 * s, seed + 2), hl(x, y - 34 * s, x + 34 * s, y - 8 * s, seed + 3),
+    hl(x, y + 12 * s, x - 24 * s, y + 62 * s, seed + 4), hl(x, y + 12 * s, x + 24 * s, y + 62 * s, seed + 5)];
+  chalkDraw(P, t, t0, dur, col, 7 * Math.max(.7, s));
+}
+function noteP(x, y, s) { return [circ(x, y, 12 * s, 3, 1.1, 9 * s), hl(x + 11 * s, y, x + 11 * s, y - 52 * s, 4), hl(x + 11 * s, y - 52 * s, x + 30 * s, y - 38 * s, 5)]; }
+function chalkCheck(x, y, s, col, prog) { chalkStroke([[x - 22 * s, y], [x - 6 * s, y + 18 * s], [x + 26 * s, y - 22 * s]], prog, col, 9 * s); }
+function chalkX(x, y, s, col, prog) { chalkStroke(hl(x - 30 * s, y - 30 * s, x + 30 * s, y + 30 * s, 9), clamp(prog * 2), col, 10 * s); chalkStroke(hl(x + 30 * s, y - 30 * s, x - 30 * s, y + 30 * s, 8), clamp(prog * 2 - 1), col, 10 * s); }
+function chalkCount(target, x, y, o, t, t0, dur = 1.1) {
+  const k = eOut(p(t, t0, dur)); if (t < t0) return;
+  const v = Math.round(target * k);
+  const s = o.fmt ? o.fmt(v, k) : v.toLocaleString('en-US');
+  scaled(x, y, 1 + .12 * (1 - k) + (k >= 1 ? .05 * Math.max(0, 1 - (t - t0 - dur) * 4) : 0), () => chalkText(s, x, y, { size: o.size || 110, color: o.color || C.yellow, font: o.font }));
+}
+function chalkStamp(s, x, y, a, col, o = {}) {
+  if (a <= 0) return;
+  const k = clamp(a), sc = lerp(1.9, 1, eOut(k)), size = o.size || 70;
+  X.save(); X.globalAlpha *= clamp(k * 3); X.translate(x, y); X.rotate((o.rot ?? -6) * Math.PI / 180); X.scale(sc, sc);
+  const w = measure(s, size, 'Chalk') + 60, h = size * 1.4;
+  chalkStroke(rectP(-w / 2, -h / 2, w, h, 5), 1, col, 8);
+  chalkText(s, 0, 4, { size, color: col });
+  X.restore();
+}
+function chalkBox(x, y, w, h, col, t, t0, dur = .5, seed = 2) { chalkStroke(rectP(x, y, w, h, seed), D(t, t0, dur), col, 6); }
+function scribbleUnder(x0, x1, y, col, prog, seed = 1) {
+  const pts = []; for (let i = 0; i <= 20; i++) pts.push([lerp(x0, x1, i / 20), y + Math.sin(i * 1.3 + seed) * 4 + (rnd(seed + i) - .5) * 3]);
+  chalkStroke(pts, prog, col, 6);
+}
+
+let _board = null;
+function chalkBoard() {
+  if (_board) return _board;
+  const c = mkCanvas(W, H), g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#22402f'); gr.addColorStop(.5, '#1d3a2b'); gr.addColorStop(1, '#183224');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 34; i++) {
+    const x = rnd(i * 3.3) * W, y = rnd(i * 7.1) * H, r = 120 + rnd(i * 1.7) * 340;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(255,255,255,.045)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  g.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    g.strokeStyle = 'rgba(255,255,255,.03)'; g.lineWidth = 70 + rnd(i) * 60; g.beginPath(); const y = rnd(i * 5.5 + 2) * H;
+    g.moveTo(-60, y); g.bezierCurveTo(W * .3, y - 90, W * .6, y + 100, W + 60, y - 30); g.stroke();
+  }
+  g.font = '64px Chalk'; g.textAlign = 'center';
+  ['E = mc²', 'x + y = ?', 'f(x)', 'Σ n²', 'a² + b²', 'O(n log n)', '2x - 7', 'π r²'].forEach((s, i) => {
+    g.save(); g.translate(120 + rnd(i * 9.1) * 840, 200 + rnd(i * 4.4) * 1500); g.rotate((rnd(i) - .5) * .4); g.fillStyle = 'rgba(255,255,255,.035)'; g.fillText(s, 0, 0); g.restore();
+  });
+  const id = g.getImageData(0, 0, W, H), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(id, 0, 0);
+  const vg = g.createRadialGradient(W / 2, H / 2, 500, W / 2, H / 2, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  // wooden frame + chalk tray
+  const wood = (x, y, w, h) => {
+    const wg = g.createLinearGradient(x, y, x, y + h); wg.addColorStop(0, '#8a5a32'); wg.addColorStop(.5, '#6e4323'); wg.addColorStop(1, '#4f2f17');
+    g.fillStyle = wg; g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(40,20,8,.35)'; g.lineWidth = 2;
+    for (let k = 0; k < 6; k++) { g.beginPath(); const yy = y + (k + .5) * h / 6; g.moveTo(x, yy); for (let xx = x; xx < x + w; xx += 40) g.lineTo(xx, yy + Math.sin(xx / 90 + k) * 2); g.stroke(); }
+  };
+  wood(0, 0, W, 22); wood(0, 0, 22, H); wood(W - 22, 0, 22, H); wood(0, H - 72, W, 72);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(22, H - 80, W - 44, 8);
+  // chalk pieces + eraser on the tray
+  [[150, '#f3f1e8'], [230, '#f6e27a'], [290, '#f49ac1'], [350, '#8fd3f4']].forEach(([x, col], i) => { g.save(); g.translate(x, H - 52); g.rotate((rnd(i + 2) - .5) * .3); g.fillStyle = col; g.beginPath(); g.roundRect(-30, -9, 60 - i * 6, 18, 8); g.fill(); g.restore(); });
+  g.fillStyle = '#3b3f4a'; g.beginPath(); g.roundRect(760, H - 70, 190, 34, 6); g.fill(); g.fillStyle = '#c9b48a'; g.beginPath(); g.roundRect(760, H - 44, 190, 16, 4); g.fill();
+  return (_board = c);
+}
+function chalkStick(x, y) {
+  X.save(); X.translate(x, y); X.rotate(-.65);
+  X.fillStyle = 'rgba(0,0,0,.25)'; X.beginPath(); X.roundRect(6, 6, 22, 120, 9); X.fill();
+  X.fillStyle = '#f5f3ea'; X.beginPath(); X.roundRect(-11, 0, 22, 120, 9); X.fill();
+  X.fillStyle = 'rgba(0,0,0,.08)'; X.fillRect(4, 8, 5, 108);
+  X.restore();
+}
+
+THEMES.chalk = {
+  font: 'Chalk', fontScale: 1, glowScale: 0,
+  palette: {
+    bg: '#1d3a2b', grid: '#1d3a2b', panel: 'rgba(0,0,0,0)', ink: '#f3f1e8', dim: '#93ab9c', grey: '#56735f',
+    yellow: '#f6e27a', pink: '#f49ac1', blue: '#8fd3f4', cyan: '#8fe7e0', green: '#a8e6a1', orange: '#f8b26a', red: '#ff8a80', purple: '#cdb0f7',
+  },
+  scrim: 'rgba(29,58,43,.92)',
+  everyDay: 'A SONG YOU\'VE NEVER HEARD...',
+  bg(t) { TIP = null; X.drawImage(chalkBoard(), 0, 0); },
+  header(t) {
+    chalkText(`DEVTRAPS #${EP.num}`, 70, 84, { size: 40, color: C.yellow, align: 'left' });
+    chalkText('@im.devtraps', W - 70, 84, { size: 34, color: C.dim, align: 'right', font: 'Hand' });
+    scribbleUnder(70, 70 + measure(`DEVTRAPS #${EP.num}`, 40, 'Chalk'), 118, C.yellow, 1, 3);
+  },
+  title(lines, t, tc) {
+    if (!lines) return;
+    const n = lines.length, lh = 92, y0 = n >= 2 ? 245 : 290;
+    let dly = 0;
+    lines.forEach((l, i) => {
+      let size = 80;
+      const tw = l.segs.reduce((a, [s]) => a + measure(s, size, 'Chalk'), 0);
+      if (tw > 960) size *= 960 / tw;
+      const total = l.segs.reduce((a, [s]) => a + measure(s, size, 'Chalk'), 0);
+      let x = W / 2 - total / 2; const y = y0 + i * lh;
+      l.segs.forEach(([s, col]) => {
+        const ww = measure(s, size, 'Chalk'), d = Math.max(.12, s.length / 34);
+        const st = (t < .05 || tc < .05) ? -9 : tc; // the opening cover is already on the board
+        chalkText(s, x, y, { size, color: col || C.ink, align: 'left', t, t0: st + dly, dur: d });
+        if (col && col !== C.ink) scribbleUnder(x, x + ww, y + size * .55, col, D(t, st + dly + d, .3), i + 2);
+        dly += d; x += ww;
+      });
+    });
+  },
+  captions(t) {
+    const g = groupAt(groupsOf(3), t); if (!g) return;
+    const size = 66, y = 1180, sp = measure(' ', size, 'Chalk');
+    const ws = g.words.map(q => measure(q.w.toUpperCase().replace(/[,]$/, ''), size, 'Chalk'));
+    const tw = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1), fit = Math.min(1, 940 / tw);
+    const k = pop(t, g.s - .05, .25);
+    scaled(W / 2, y, (.85 + .15 * k) * fit, () => {
+      let x = W / 2 - tw / 2;
+      g.words.forEach((q, i) => {
+        const on = t >= q.s - .03, key = isKey(q.w);
+        chalkText(q.w.toUpperCase().replace(/[,]$/, ''), x, y, { size, align: 'left', color: key ? C.yellow : C.ink, alpha: on ? 1 : .3 });
+        if (on && key) scribbleUnder(x, x + ws[i], y + 40, C.yellow, D(t, q.s, .25), i + 7);
+        x += ws[i] + sp;
+      });
+    });
+  },
+  steps(t) {
+    const vis = eOut(p(t, INTRO_END - .2, .5)); if (vis <= 0) return;
+    const { S, active, done } = stepState(t);
+    alpha(vis, () => {
+      const x = 95, y = 1268, rowH = 70;
+      chalkText('THE RECIPE', x, y + 10, { size: 40, color: C.pink, align: 'left' });
+      scribbleUnder(x, x + measure('THE RECIPE', 40, 'Chalk'), y + 38, C.pink, 1, 11);
+      chalkText(done ? 'ALL DONE!' : `${S.filter(s => t >= s.t).length}/${S.length}`, W - 95, y + 10, { size: 36, color: done ? C.green : C.dim, align: 'right', font: 'Hand' });
+      S.forEach((s, i) => {
+        const yy = y + 88 + i * rowH, on = t >= s.t, act = i === active && !done;
+        chalkStroke(rectP(x, yy - 22, 44, 44, i + 20), 1, on ? C.ink : C.grey, 4);
+        if (on) chalkCheck(x + 22, yy, .8, C.green, D(t, s.t, .3));
+        const lbl = `${s.label}`;
+        chalkText(lbl, x + 70, yy + 2, { size: 44, align: 'left', color: on ? (act ? s.color : C.ink) : C.grey });
+        chalkText(s.note, W - 95, yy + 4, { size: 32, align: 'right', font: 'Hand', color: on ? s.color : C.grey });
+        if (act) { const wl = measure(lbl, 44, 'Chalk'); chalkStroke(circ(x + 70 + wl / 2, yy + 2, wl / 2 + 30, i + 30, 1.05, 34), D(t, s.t, .45), s.color, 5); }
+      });
+    });
+  },
+  enter(t, sc, draw) {
+    const i = SC.indexOf(sc), prev = SC[i - 1], wd = .42, k = p(t, sc.t0, wd);
+    let punch = 0; (EP.punches || []).forEach(pt => { const d = t - pt; if (d >= 0 && d < .4) punch = Math.max(punch, 1 - d / .4); });
+    scaled(540, 780, 1 + .07 * eOut(punch), () => {
+      if (k < 1 && prev) {
+        const ex = -140 + k * (W + 280);
+        X.save(); X.beginPath(); X.rect(ex + 90, 420, W, 720); X.clip(); prev.draw(t, prev); X.restore();
+        X.save(); X.beginPath(); X.rect(0, 420, Math.max(0, ex - 60), 720); X.clip(); draw(); X.restore();
+        // dust smear behind the eraser
+        const sg = X.createLinearGradient(ex - 200, 0, ex + 60, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(255,255,255,.10)');
+        X.fillStyle = sg; X.fillRect(ex - 200, 430, 260, 700);
+        X.save(); X.translate(ex, 780); X.rotate(.08);
+        X.fillStyle = 'rgba(0,0,0,.3)'; X.beginPath(); X.roundRect(-55, -150, 120, 310, 14); X.fill();
+        X.fillStyle = '#3b3f4a'; X.beginPath(); X.roundRect(-60, -160, 110, 310, 14); X.fill();
+        X.fillStyle = '#c9b48a'; X.beginPath(); X.roundRect(26, -160, 24, 310, 6); X.fill();
+        X.restore();
+      } else draw();
+    });
+  },
+  overlay(t) {
+    if (TIP) {
+      for (let i = 0; i < 6; i++) { const a = rnd(Math.floor(t * 30) * 7 + i) * 6.28, r = 6 + rnd(i * 3 + Math.floor(t * 30)) * 22; X.fillStyle = 'rgba(245,243,234,.5)'; X.fillRect(TIP.x + Math.cos(a) * r, TIP.y + Math.sin(a) * r + 8, 3, 3); }
+      chalkStick(TIP.x, TIP.y);
+    }
+  },
+};
+THEMES.chalk.intro = function (t, I, ph) {
+  // small headphones stay up top while the hook plays out
+  alpha(.85, () => scaled(540, 560, .42, () => EP.introArt(t)));
+  if (t < ph.nobody) {
+    const k = pop(t, ph.ask, .35);
+    scaled(540, 870, k, () => {
+      chalkStroke(heartP(540, 850, 7.2), D(t, ph.ask, .55), C.pink, 9);
+      chalkText('YOU LOVED IT', 540, 1040, { size: 72, color: C.pink, t, t0: ph.ask + .3, dur: .4 });
+    });
+    return;
+  }
+  if (t < ph.find) {
+    // a dice, crossed out
+    const x = 540, y = 860;
+    chalkStroke(rectP(x - 90, y - 90, 180, 180, 8), D(t, ph.nobody, .35), C.ink, 7);
+    [[-45, -45], [45, 45], [0, 0], [45, -45], [-45, 45]].forEach(([dx, dy], i) => { if (t > ph.nobody + .2 + i * .05) chalkStroke(circ(x + dx, y + dy, 11, i + 4), 1, C.ink, 7); });
+    chalkText('LUCK?', x - 230, y - 40, { size: 70, color: C.ink, t, t0: ph.nobody, dur: .3 });
+    chalkX(x, y, 3.2, C.red, D(t, ph.nobody + .45, .35));
+    if (t > ph.nobody + .8) chalkStamp('NOT LUCK', x, y + 170, p(t, ph.nobody + .8, .25), C.yellow, { size: 64 });
+    return;
+  }
+  chalkText('THE TRICK', 540, 850, { size: 120, color: C.yellow, t, t0: ph.find, dur: .5 });
+  scribbleUnder(300, 780, 930, C.yellow, D(t, ph.find + .5, .3), 4);
+  chalkArrow(540, 965, 540, 1090, D(t, ph.find + .8, .35), C.ink, { bend: .3 });
+};
+THEMES.chalk.introFx = function (ph, I) {
+  fx(.05, { sfx: 'scribble', gain: .7 }); fx(.5, { sfx: 'scribble', gain: .5 });
+  fx(ph.ask, { sfx: 'scribble', gain: .7 }); fx(ph.ask + .1, { sfx: 'pop', gain: .6 });
+  fx(ph.nobody, { sfx: 'chalk', gain: .7 }); fx(ph.nobody + .45, { sfx: 'scribble', gain: .6 }); fx(ph.nobody + .8, { sfx: 'boom', shake: 12, gain: .8 });
+  fx(ph.find, { sfx: 'riser', gain: .7 }); fx(ph.find + .1, { sfx: 'scribble', gain: .6 });
+};

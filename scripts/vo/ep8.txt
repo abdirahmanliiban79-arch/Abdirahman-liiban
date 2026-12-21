@@ -1,0 +1,19 @@
+Spotify just played you a song you've never heard. And you loved it. That's not luck. Let me draw you the trick.
+
+Every day, Spotify logs half a trillion events. Searches. Plays. Skips. Saves.
+
+All of it builds your taste profile. Spotify calls it the most important thing it uses.
+
+Now watch. Here's you. Here's a total stranger. You love almost the same artists. Almost.
+
+So Spotify gives you the stranger's extra songs, and gives the stranger yours. Engineers call this collaborative filtering.
+
+Now do that across millions of people. Back in 2015, Discover Weekly was already pulling from about two billion playlists. Every playlist is a person saying these songs belong together.
+
+It even studies the sound itself, drawn as a picture called a spectrogram. And it throws out anything you've already heard.
+
+The result: every Monday, thirty fresh songs. Over a hundred billion streams so far.
+
+But here's the trap. Through a program called Discovery Mode, artists and labels can add a signal that makes a song more likely to reach you. It's not a guarantee, but it's a boost.
+
+Want better picks? Save the songs you love. Spotify says a single play you don't save won't change your Discover Weekly. Follow DevTraps for the next trick.

@@ -101,18 +101,9 @@ S('meet opus 5.6', T(['MEET THE ', ['NEW', C.yellow]], ['CLAUDE MODELS']), (t, s
 }).fx('meet opus 5.6', { sfx: 'boom', shake: 8, gain: .6 }).fx('sonnet 5.6', { sfx: 'pop' }).fx('out december', { sfx: 'pop', gain: .7 });
 
 // 2 what Opus is better at
-S('opus reads sources', T([['OPUS 5.6', OP]], ['GOT SHARPER']), (t, s) => {
-  const t0 = s.t0 + .05, tC = s.at('checks its own'), tV = s.at('vision and space'), tW = s.at('web pages'), tCh = s.at('dense charts'), t3 = s.at('3d models'), tVi = s.at('even videos'), tCo = s.at('writing code');
-  const top = 1 - fade(t, tV - .2, .3);
-  alpha(top, () => {
-    chalkDraw(pagesP(170, 520, 240, 300, 2, 51), t, t0, .45, C.ink, 5);
-    chalkStroke(circ(420, 700, 60, 52), D(t, t0 + .35, .3), OP, 8);
-    chalkStroke(hl(462, 744, 530, 812, 53), D(t, t0 + .6, .2), OP, 10);
-    lbl('READS DEEPER', 330, 920, OP, t, t0 + .5, 46);
-    chalkCheck(760, 660, 3, C.green, D(t, tC, .35));
-    lbl('CHECKS ITS', 760, 840, C.green, t, tC + .2, 46);
-    lbl('OWN WORK', 760, 895, C.green, t, tC + .35, 46);
-  });
+S('opus got a big', T([['OPUS 5.6', OP]], ['GOT SHARPER']), (t, s) => {
+  const tV = s.at('vision and space'), tW = s.at('web pages'), tCh = s.at('dense charts'), t3 = s.at('3d models'), tVi = s.at('even videos'), tCo = s.at('writing code');
+  chalkStamp('BIG JUMP', 860, 450, p(t, s.t0 + .2, .25), C.pink, { size: 48, rot: 6 });
   if (t > tV - .2) {
     // an eye at the top, four things it got better at below
     chalkStroke(arcP(540, 520, 120, Math.PI + .3, Math.PI * 2 - .3, 61, 50), D(t, tV - .1, .3), C.ink, 7);
@@ -130,28 +121,8 @@ S('opus reads sources', T([['OPUS 5.6', OP]], ['GOT SHARPER']), (t, s) => {
     lbl('VIDEOS', 830, 1075, C.ink, t, tVi + .15, 36);
     if (t > tCo - .1) chalkStamp('</> BY WRITING CODE', 540, 1160, p(t, tCo, .25), C.yellow, { size: 46, rot: -3 });
   }
-}).fx('opus reads sources', { sfx: 'scribble', gain: .5 }).fx('checks its own', { sfx: 'ding', gain: .6 }).fx('vision and space', { sfx: 'sparkle', gain: .6 })
+}).fx('opus got a big', { sfx: 'pop', gain: .6 }).fx('vision and space', { sfx: 'sparkle', gain: .6 })
   .fx('web pages', { sfx: 'pop' }).fx('dense charts', { sfx: 'pop' }).fx('3d models', { sfx: 'pop' }).fx('even videos', { sfx: 'pop' }).fx('writing code', { sfx: 'type', gain: .6 });
-
-// 3 the jigsaw proof
-S('proof it solved', T(['THE ', ['PROOF', C.green]]), (t, s) => {
-  const t0 = s.t0 + .05, tJ = s.at('jigsaw puzzle'), tC = s.at('controlling a computer'), tF = s.at('five runs out'), tL = s.at('the last opus'), tZ = s.at('zero', tL);
-  // four pieces fly together into a square
-  const fit = eInOut(p(t, tC, .8));
-  [[0, 0, -120, -60], [1, 0, 140, -80], [0, 1, -150, 90], [1, 1, 120, 110]].forEach(([i, j, ox, oy], k) => {
-    const x = 380 + i * 160 + ox * (1 - fit), y = 470 + j * 160 + oy * (1 - fit);
-    chalkDraw(pieceP(x, y, 150, 71 + k * 5), t, tJ - .1 + k * .1, .35, [OP, SO, C.green, C.pink][k], 6);
-  });
-  if (t > tC - .1) { lbl('it moved the mouse itself', 540, 880, C.dim, t, tC + .2, 38); }
-  // five runs: five checks for Opus 5.6, five Xs for the last Opus
-  lbl('OPUS 5.6', 200, 980, OP, t, tF - .1, 40);
-  for (let i = 0; i < 5; i++) chalkCheck(360 + i * 100, 975, 1.3, C.green, D(t, tF + .1 + i * .1, .2));
-  chalkText('5/5', 920, 980, { size: 56, color: C.green, t, t0: tF + .7, dur: .2 });
-  lbl('LAST OPUS', 200, 1100, C.dim, t, tL, 40);
-  for (let i = 0; i < 5; i++) chalkX(360 + i * 100, 1100, .7, C.red, D(t, tL + .2 + i * .08, .2));
-  if (t > tZ - .1) chalkStamp('ZERO', 910, 1100, p(t, tZ, .25), C.red, { size: 54, rot: 6 });
-}).fx('proof it solved', { sfx: 'scribble', gain: .5 }).fx('jigsaw puzzle', { sfx: 'pop', gain: .6 }).fx('controlling a computer', { sfx: 'tap', gain: .7 })
-  .fx('five runs out', { sfx: 'ding', gain: .6 }).fx('the last opus', { sfx: 'buzz', gain: .4 }).fx('zero', { sfx: 'thud', shake: 8, gain: .7 });
 
 // 4 Sonnet: 540 pages of planted mistakes
 S('sonnet the everyday', T([['SONNET 5.6', SO]], ['CATCHES MISTAKES']), (t, s) => {
@@ -296,4 +267,4 @@ S('and next', T(['NEXT: ', ['WE BUILD', C.yellow]]), (t, s) => {
   }
 }).fx('and next', { sfx: 'riser', gain: .6 }).fx('building real projects', { sfx: 'scribble', gain: .6 }).fx('follow devtraps', { sfx: 'boom', shake: 8, gain: .6 });
 
-EP.punches = ['meet opus 5.6', 'vision and space', 'zero', '94 percent', 'builds a 3d', 'now the fight', 'double', 'request errors', 'follow devtraps'].map(ph => at(ph, INTRO_END - .5));
+EP.punches = ['meet opus 5.6', 'vision and space', '94 percent', 'builds a 3d', 'now the fight', 'double', 'request errors', 'follow devtraps'].map(ph => at(ph, INTRO_END - .5));

@@ -2,9 +2,7 @@ Anthropic's new model just beat GPT 6.3 Astra on a big coding test. At half the 
 
 Meet Opus 5.6 and Sonnet 5.6, out December 21st.
 
-Opus reads sources more deeply and checks its own work. The big jump is vision and space: web pages, dense charts, 3D models, even videos it makes by writing code.
-
-Proof? It solved a jigsaw puzzle by controlling a computer. Five runs out of five. The last Opus? Zero.
+Opus got a big jump in vision and space: web pages, dense charts, 3D models, even videos it makes by writing code.
 
 Sonnet, the everyday model, caught 94 percent of mistakes hidden in 540 pages. The old Sonnet caught 65. And it's now the default on the Free plan.
 

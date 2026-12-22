@@ -1,19 +1,17 @@
-Anthropic's new model just beat GPT 6.3 Astra on a big coding test. At half the price.
+Anthropic just dropped two new Claude models, and even the cheap one edges out GPT 6.3 Astra at coding.
 
-Meet Opus 5.6 and Sonnet 5.6, out December 21st.
+Anthropic released Opus 5.6 and Sonnet 5.6 on December 21st, and Opus got way better at anything visual. It builds websites, reads dense charts, designs 3D models, and even makes videos by writing the code for them.
 
-Opus got a big jump in vision and space: web pages, dense charts, 3D models, even videos it makes by writing code.
+Sonnet is the cheaper everyday model, and it's now the default if you use Claude for free.
 
-Sonnet, the everyday model, caught 94 percent of mistakes hidden in 540 pages. The old Sonnet caught 65. And it's now the default on the Free plan.
+There's also a new feature called Claude 3D Builds. You describe something, Claude builds it in 3D, and you can export it and print it.
 
-New feature: Claude 3D Builds. Describe a thing, Claude builds a 3D model you can export and 3D print.
+So how does it stack up against OpenAI? On a test where the AI has to finish real coding jobs on its own, Opus scored 73, Sonnet 67.9 and Astra 67.3. Those are each company's own numbers, so keep that in mind.
 
-Now the fight. Terminal-Bench 4.1, a coding test in the terminal. Opus 5.6 scores 73. Sonnet 5.6, 67.9. GPT 6.3 Astra, 67.3. Each company reported its own score.
+The price is where it really hurts. Opus costs half what Astra does, and Sonnet costs a quarter.
 
-Price per million tokens: Opus, 4 dollars in, 20 out. Astra, 8 and 40. Double. Even Sonnet edges it, at a quarter of the price.
+Astra does have an edge, though. It can keep working on one task for hours, and it understands audio and video directly.
 
-Astra's edge? It can work for hours in persistent mode, and it understands audio and video directly.
+One thing for developers: thinking is always on now, so if your code tries to switch it off, the request fails.
 
-Dev tip: thinking is always on now. If your code turns it off, the request errors.
-
-And next? We're building real projects with these models, right here. Follow DevTraps for the next trick.
+We're going to build some real projects with these models right here, so follow DevTraps for the next trick.

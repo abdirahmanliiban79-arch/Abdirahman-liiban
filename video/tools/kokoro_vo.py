@@ -9,7 +9,8 @@ txt = open(os.path.join(ROOT, 'scripts/vo', ep + '.txt')).read()
 SAY = [('"sunflower22"', 'sunflower twenty-two'), ('SHA-256', 'S H A two fifty-six'), ('Argon2', 'Argon two'),
        ('Bcrypt', 'B-crypt'), ('Scrypt', 'S-crypt'), ('ISO 8583', 'I S O eighty-five eighty-three'), ('EMV', 'E M V'),
        ('iPhone X', 'iPhone ten'), ('TrueDepth', 'True Depth'), ('Touch ID', 'Touch I.D.'), ('3D', 'three D'), ('2D', 'two D'), ('Pixel 8', 'Pixel eight'), ('iPhone', 'iPhone'),
-       ('AnTT', 'ant T'), ('x86', 'x eighty-six'), ('230,000', 'two hundred thirty thousand'), ('zlib', 'zee-lib'), ('32 gigs', 'thirty-two gigs'), ('2015', 'twenty fifteen'), ('DevTraps', 'Dev Traps')]
+       ('AnTT', 'ant T'), ('x86', 'x eighty-six'), ('230,000', 'two hundred thirty thousand'), ('zlib', 'zee-lib'), ('32 gigs', 'thirty-two gigs'), ('2015', 'twenty fifteen'), ('DevTraps', 'Dev Traps'),
+       ('GPT 6.3', 'G P T six point three'), ('Terminal-Bench 4.1', 'Terminal Bench four point one'), ('67.9', 'sixty-seven point nine'), ('67.3', 'sixty-seven point three'), ('5.6', 'five point six')]
 def spoken(x):
     for a, b in SAY: x = x.replace(a, b)
     return x
@@ -31,8 +32,8 @@ for i, p in enumerate(paras):
             en = t0 + dur * (acc - (2.5 if re.search(r'[,;]$', w) else 0) * .8) / tot
             words.append([w, round(st, 3), round(en, 3)])
         pos += len(a)
-        out.append(a); out.append(np.zeros(int(sr * .28))); pos += int(sr * .28)
-    out.append(np.zeros(int(sr * (.5 if i else .7)))); pos += int(sr * (.5 if i else .7))
+        out.append(a); SG = float(os.environ.get('SENT_GAP', '.28')); out.append(np.zeros(int(sr * SG))); pos += int(sr * SG)
+    PG = float(os.environ.get('PARA_GAP', '.5')); out.append(np.zeros(int(sr * (PG if i else .7)))); pos += int(sr * (PG if i else .7))
 a = np.concatenate(out)
 sf.write(os.path.join(ROOT, 'video', ep, 'vo_raw.wav'), a, sr)
 import json; json.dump(words, open(os.path.join(ROOT, 'video', ep, 'words.json'), 'w'))

@@ -1,0 +1,21 @@
+Anthropic's new model just beat GPT 6.3 Astra on a big coding test. At half the price.
+
+Meet Opus 5.6 and Sonnet 5.6, out December 21st.
+
+Opus reads sources more deeply and checks its own work. The big jump is vision and space: web pages, dense charts, 3D models, even videos it makes by writing code.
+
+Proof? It solved a jigsaw puzzle by controlling a computer. Five runs out of five. The last Opus? Zero.
+
+Sonnet, the everyday model, caught 94 percent of mistakes hidden in 540 pages. The old Sonnet caught 65. And it's now the default on the Free plan.
+
+New feature: Claude 3D Builds. Describe a thing, Claude builds a 3D model you can export and 3D print.
+
+Now the fight. Terminal-Bench 4.1, a coding test in the terminal. Opus 5.6 scores 73. Sonnet 5.6, 67.9. GPT 6.3 Astra, 67.3. Each company reported its own score.
+
+Price per million tokens: Opus, 4 dollars in, 20 out. Astra, 8 and 40. Double. Even Sonnet edges it, at a quarter of the price.
+
+Astra's edge? It can work for hours in persistent mode, and it understands audio and video directly.
+
+Dev tip: thinking is always on now. If your code turns it off, the request errors.
+
+And next? We're building real projects with these models, right here. Follow DevTraps for the next trick.

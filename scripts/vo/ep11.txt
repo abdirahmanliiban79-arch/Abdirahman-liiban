@@ -1,4 +1,4 @@
-Your phone is counting your steps right now, even with the screen off. And by the end, you'll know how to fool it.
+Do you know how your phone counts steps like that? It's counting right now, even with the screen off. And by the end, you'll know how to fool it.
 
 Inside your phone is a chip called an accelerometer. It holds a tiny weight on springs. When you move, the weight shifts, and the chip turns that into numbers, many times every second.
 

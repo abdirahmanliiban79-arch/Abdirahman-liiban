@@ -97,6 +97,9 @@ function hookPhone(t, ph) {
     chalkStroke(ring, D(t, -.2, .8), dark > .5 ? '#69db7c' : GR, 12);
     if (dark > .5 && ph) lbl('screen off', PCX, PY + 560, '#adb5bd', t, tOff + .1, 34);
   });
+  // his question: a big "?" pops next to the phone, then steps aside for the next note
+  const tQ = at('like that'), qa = 1 - fade(t, ph ? ph.nobody : 1e9, .25);
+  if (t > tQ && qa > 0) alpha(qa, () => scaled(870, 560, pop(t, tQ, .35), () => chalkText('?', 870, 560, { size: 200, color: OR })));
   // motion lines while it shakes
   if (t > tShake) {
     const k = fade(t, tShake, .2), w = Math.sin(t * 30) * 6;
@@ -116,7 +119,7 @@ THEMES.sketch.intro = function (t, I, ph) {
   }
 };
 THEMES.sketch.introFx = function (ph) {
-  fx(.02, { sfx: 'scribble', gain: .7 }); for (let k = .5; k < ph.find; k += .5) fx(k, { sfx: 'tick', gain: .35 });
+  fx(.02, { sfx: 'scribble', gain: .7 }); fx(at('like that'), { sfx: 'pop', gain: .8 }); for (let k = .5; k < ph.find; k += .5) fx(k, { sfx: 'tick', gain: .35 });
   fx(ph.ask, { sfx: 'pop', gain: .7 });
   fx(ph.nobody, { sfx: 'thud', gain: .6 }); fx(ph.nobody + .5, { sfx: 'pop', gain: .6 });
   fx(ph.find, { sfx: 'buzz', shake: 10, gain: .6 }); fx(ph.find + .3, { sfx: 'boom', shake: 12, gain: .8 });

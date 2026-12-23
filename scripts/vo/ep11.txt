@@ -1,0 +1,15 @@
+Your phone is counting your steps right now, even with the screen off. And by the end, you'll know how to fool it.
+
+Inside your phone is a chip called an accelerometer. It holds a tiny weight on springs. When you move, the weight shifts, and the chip turns that into numbers, many times every second.
+
+Every step is a little bump. You go up, then down. So your phone sees a wavy line.
+
+First, it smooths that line to clean out the shaky noise. Then it hunts for peaks, the top of each bump. A peak only counts if it's big enough, and that bar moves with you, so heavy steps and light steps both count.
+
+Next comes the timing check. Real steps come about five a second when you sprint, down to one every two seconds when you stroll. Anything outside that gets thrown out. It also wants a steady rhythm.
+
+That's the trick. Shake your phone with a steady beat, like walking, and it can count steps you never took.
+
+And this runs on its own low-power chip. Apple added one back in 2013 so the main chip can sleep and your battery lasts all day. Android phones count steps in hardware too.
+
+Want to test yours? Walk exactly one hundred steps, then check your phone. Follow DevTraps for the next trick.

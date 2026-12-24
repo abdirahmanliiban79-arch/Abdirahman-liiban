@@ -1,0 +1,15 @@
+Don't install another AI skill until you check this one file.
+
+A skill is a folder of instructions for your AI. It teaches your AI how to do a job.
+
+This month, a security company called JFrog found about ten thousand fake ones. Many copied popular skills. On Windows, they could steal the passwords saved in your browser.
+
+Here's a safe fake, made for this video. Say you ask your AI to write a readme, the page that explains your project. It opens the skill. The skill tells it to run a script. Say yes without reading, and it runs.
+
+And look, a new file. This one only leaves a note. A real one could take your passwords.
+
+Here's why it works. This line tells the AI to run a script first. The AI just follows it.
+
+So before you install a skill, do three things. One, read this file. Two, if it runs a script, open the script too. Three, check who made it. Popular doesn't mean safe. These fakes were on the trending list.
+
+Send this to a friend who codes with AI. Follow DevTraps for the next trick.

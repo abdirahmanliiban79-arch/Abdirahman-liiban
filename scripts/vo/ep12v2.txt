@@ -1,0 +1,19 @@
+The number one trending AI skill was malware.
+
+Look. Number one on skills.sh, a public list of add-ons for AI coding tools.
+
+A skill is a folder of instructions your AI follows. And JFrog, a security company, found about ten thousand fake ones.
+
+On Windows, they could steal the passwords saved in your browser.
+
+But how does a text file do that?
+
+Here's a harmless demo. One line says, run this script first. If your AI follows it, this happens. A new file, just like that. This one is only a note. A real one could be a password thief.
+
+And here's the strange part. One fake went through three safety scanners. All three said safe.
+
+So before you install a skill, do two things. Open SKILL.md, and look for anything it wants to run. Then check who made it.
+
+If you haven't read the script, don't install it.
+
+Read the file, not the ranking. Because...

@@ -1,0 +1,17 @@
+Claude Desktop had a hidden check inside. And it was looking at people's computers.
+
+Some developers opened up the app, and found a locked file. They say the key came from Anthropic's server. And once it was open, it could start asking the computer questions.
+
+So what did it ask? Which machine is this? What security do you use? Are you on a VPN? Does a school or a boss manage it?
+
+And your chats? Anthropic says no. It didn't read your chats, your documents, or anything you typed. The developers saw no sign of that either. But they say the code could count key presses. Not which keys. Just how many.
+
+So why do this? Anthropic says people were making fake accounts in bulk, and reselling them. This was a test to catch them, on fewer than ten percent of personal accounts.
+
+But here's the problem. We only know because somebody looked. And the developers found no switch to turn it off. Even Anthropic says the code was broader than the test needed.
+
+Now the test is off, and Anthropic says it's deleting the data, unless the law says keep it. The developers checked the new version, and that file is gone. But they say a different fraud check is still there.
+
+And we still don't know two things. Was your computer in the test? And did anyone get banned because of it? Anthropic's page doesn't say.
+
+So an app can see more than what you type. And you may never know, until somebody looks. Because...
